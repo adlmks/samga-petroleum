@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAMGA PETROLEUM — Мониторинг полевых сотрудников</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- ==================== ЭКРАН АВТОРИЗАЦИИ ==================== -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800">
+    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="bg-slate-900 px-8 py-7 text-white relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-32 h-32 bg-amber-500/20 rounded-full blur-2xl"></div>
+        <div class="flex items-center gap-3 relative z-10">
+          <div class="w-11 h-11 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-amber-500/30">
+            SP
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">SAMGA PETROLEUM</h1>
+            <p class="text-xs text-slate-400">Система мониторинга полевого персонала</p>
+          </div>
+        </div>
+      </div>
+
+      <form id="loginForm" class="p-8 space-y-5">
+        <div>
+          <label for="loginId" class="block text-sm font-semibold text-slate-700 mb-1.5">ID сотрудника / Логин</label>
+          <input id="loginId" type="text" required placeholder="Например: admin или SP-101"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition text-sm" />
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-sm font-semibold text-slate-700 mb-1.5">Пароль</label>
+          <input id="loginPassword" type="password" required placeholder="Введите пароль"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition text-sm" />
+        </div>
+
+        <div id="loginError" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+        <button type="submit"
+          class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl shadow-md shadow-amber-500/20 transition cursor-pointer">
+          Войти в систему
+        </button>
+
+        <div class="pt-4 border-t border-slate-100">
+          <p class="text-xs text-slate-500 mb-2.5 text-center font-medium">Быстрый демо-вход:</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="quickLogin('admin', 'admin')"
+              class="text-xs py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer">
+              Админ (admin / admin)
+            </button>
+            <button type="button" onclick="quickLogin('SP-101', 'user123')"
+              class="text-xs py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer">
+              Наблюдатель (SP-101)
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ОСНОВНОЕ ПРИЛОЖЕНИЕ ==================== -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <!-- Шапка -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-extrabold text-base">
+            SP
+          </div>
+          <div class="leading-tight">
+            <div class="font-bold text-sm sm:text-base tracking-tight">SAMGA PETROLEUM</div>
+            <div class="text-[11px] text-slate-400 hidden sm:block">Мониторинг полевых сотрудников</div>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-1 sm:gap-2">
+          <button id="tabMonitoring" onclick="switchTab('monitoring')"
+            class="nav-tab active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Сотрудники
+          </button>
+          <button id="tabUsers" onclick="switchTab('users')"
+            class="nav-tab hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Доступы (ID)
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden md:block leading-tight">
+            <div id="currentUserName" class="text-sm font-semibold text-white"></div>
+            <div id="currentUserRole" class="text-[11px] text-amber-400 font-medium"></div>
+          </div>
+          <button onclick="logout()"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-xs font-semibold transition cursor-pointer">
+            Выйти
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+      <!-- ===== ВКЛАДКА: МОНИТОРИНГ СОТРУДНИКОВ ===== -->
+      <section id="monitoringSection" class="space-y-6">
+        <!-- KPI карточки -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-slate-500">Всего сотрудников</span>
+            <div id="kpiTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-slate-500">SAMGA</span>
+            <div id="kpiSamga" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-slate-500">AZIMUT</span>
+            <div id="kpiAzimut" class="text-2xl font-extrabold text-sky-600 mt-1">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-slate-500">Полный комплект СИЗ</span>
+            <div id="kpiFullPpe" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="kpi-card col-span-2 lg:col-span-1">
+            <span class="text-xs font-medium text-slate-500">Ср. дней в месяце</span>
+            <div id="kpiAvgDays" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Панель поиска, фильтров и действий -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <div class="flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
+            <div class="relative flex-1 max-w-md">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              </svg>
+              <input id="searchInput" type="text" placeholder="Поиск по ФИО или номеру телефона..."
+                oninput="renderEmployees()"
+                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none text-sm" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filterDivision" onchange="renderEmployees()" class="filter-select">
+                <option value="ALL">Все подразделения</option>
+                <option value="SAMGA">SAMGA</option>
+                <option value="AZIMUT">AZIMUT</option>
+              </select>
+
+              <select id="filterGroup" onchange="renderEmployees()" class="filter-select">
+                <option value="ALL">Все группы</option>
+                <option value="Административный персонал">Административный персонал</option>
+                <option value="Буровая бригада">Буровая бригада</option>
+                <option value="Инженерно-технический состав">Инженерно-технический состав</option>
+                <option value="Транспорт и логистика">Транспорт и логистика</option>
+                <option value="Охрана и безопасность">Охрана и безопасность</option>
+              </select>
+
+              <select id="filterPpe" onchange="renderEmployees()" class="filter-select">
+                <option value="ALL">Любой комплект СИЗ</option>
+                <option value="FULL">Полный комплект</option>
+                <option value="INCOMPLETE">Неполный комплект</option>
+              </select>
+
+              <div class="flex rounded-xl border border-slate-300 overflow-hidden bg-slate-50">
+                <button id="viewTableBtn" onclick="setViewMode('table')"
+                  class="px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white cursor-pointer">Таблица</button>
+                <button id="viewCardsBtn" onclick="setViewMode('cards')"
+                  class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer">Карточки</button>
+              </div>
+
+              <button id="addEmployeeBtn" onclick="openEmployeeModal()"
+                class="hidden px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold shadow-sm transition cursor-pointer">
+                + Добавить сотрудника
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Таблица сотрудников -->
+        <div id="tableContainer" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                  <th class="py-3.5 px-4 font-semibold">Сотрудник / Удостоверение</th>
+                  <th class="py-3.5 px-4 font-semibold">Телефон</th>
+                  <th class="py-3.5 px-4 font-semibold">Подразделение / Группа</th>
+                  <th class="py-3.5 px-4 font-semibold">Дата прибытия</th>
+                  <th class="py-3.5 px-4 font-semibold">Отработано дней</th>
+                  <th class="py-3.5 px-4 font-semibold">СИЗ (Одежда / Обувь / Шапка)</th>
+                  <th id="actionsHeader" class="py-3.5 px-4 font-semibold text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="employeeTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Карточки сотрудников -->
+        <div id="cardsContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Пустое состояние -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
+          <p class="text-slate-500 font-medium">Сотрудники по вашему запросу не найдены</p>
+        </div>
+      </section>
+
+      <!-- ===== ВКЛАДКА: УПРАВЛЕНИЕ ДОСТУПАМИ (АДМИН) ===== -->
+      <section id="usersSection" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Управление доступами (ID и пароли)</h2>
+            <p class="text-sm text-slate-500">Создавайте учетные записи для входа сотрудников и наблюдателей</p>
+          </div>
+          <button onclick="openUserModal()"
+            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold shadow-sm transition cursor-pointer">
+            + Выдать новый доступ
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                  <th class="py-3.5 px-4 font-semibold">ID для входа</th>
+                  <th class="py-3.5 px-4 font-semibold">Пароль</th>
+                  <th class="py-3.5 px-4 font-semibold">Имя / Описание</th>
+                  <th class="py-3.5 px-4 font-semibold">Роль</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== МОДАЛКА: СОТРУДНИК ==================== -->
+  <div id="employeeModal" class="modal-backdrop hidden">
+    <div class="modal-box max-w-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h3 id="employeeModalTitle" class="text-lg font-bold text-slate-900">Добавить сотрудника</h3>
+        <button onclick="closeEmployeeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="employeeForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="empId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="form-label">ФИО сотрудника</label>
+            <input id="empName" type="text" required placeholder="Иванов Иван Иванович" class="form-input" />
+          </div>
+
+          <div>
+            <label class="form-label">Номер телефона</label>
+            <input id="empPhone" type="text" required placeholder="+7 (701) 000-00-00" class="form-input" />
+          </div>
+
+          <div>
+            <label class="form-label">День прибытия</label>
+            <input id="empArrival" type="date" required class="form-input" />
+          </div>
+
+          <div>
+            <label class="form-label">Подразделение</label>
+            <select id="empDivision" class="form-input">
+              <option value="SAMGA">SAMGA</option>
+              <option value="AZIMUT">AZIMUT</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label">Группа</label>
+            <select id="empGroup" class="form-input">
+              <option value="Административный персонал">Административный персонал</option>
+              <option value="Буровая бригада">Буровая бригада</option>
+              <option value="Инженерно-технический состав">Инженерно-технический состав</option>
+              <option value="Транспорт и логистика">Транспорт и логистика</option>
+              <option value="Охрана и безопасность">Охрана и безопасность</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="form-label">Отработано дней в месяце</label>
+            <input id="empDaysWorked" type="number" min="0" max="31" required value="0" class="form-input" />
+          </div>
+
+          <div>
+            <label class="form-label">Фото удостоверения личности</label>
+            <input id="empPhotoFile" type="file" accept="image/*" onchange="handlePhotoUpload(event)"
+              class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-semibold hover:file:bg-slate-200 cursor-pointer" />
+            <input type="hidden" id="empPhotoData" />
+          </div>
+        </div>
+
+        <div id="photoPreviewWrap" class="hidden">
+          <img id="photoPreview" src="" alt="Предпросмотр" class="h-28 rounded-xl border border-slate-200 object-cover" />
+        </div>
+
+        <div class="pt-2">
+          <span class="form-label mb-2">Наличие СИЗ</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="ppe-checkbox">
+              <input id="empUniform" type="checkbox" class="w-4 h-4 accent-amber-500" />
+              <span>Спецодежда</span>
+            </label>
+            <label class="ppe-checkbox">
+              <input id="empBoots" type="checkbox" class="w-4 h-4 accent-amber-500" />
+              <span>Спецобувь</span>
+            </label>
+            <label class="ppe-checkbox">
+              <input id="empHat" type="checkbox" class="w-4 h-4 accent-amber-500" />
+              <span>Шапка</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+          <button type="button" onclick="closeEmployeeModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Отмена
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold shadow-sm cursor-pointer">
+            Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ПОЛЬЗОВАТЕЛЬ ==================== -->
+  <div id="userModal" class="modal-backdrop hidden">
+    <div class="modal-box max-w-md">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+        <h3 id="userModalTitle" class="text-lg font-bold text-slate-900">Выдать доступ</h3>
+        <button onclick="closeUserModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="userForm" class="p-6 space-y-4">
+        <input type="hidden" id="editUserOriginalId" />
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="form-label mb-0">ID для входа</label>
+            <button type="button" onclick="generateRandomId()" class="text-xs font-semibold text-amber-600 hover:underline cursor-pointer">Сгенерировать</button>
+          </div>
+          <input id="userIdInput" type="text" required placeholder="SP-204" class="form-input" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="form-label mb-0">Пароль</label>
+            <button type="button" onclick="generateRandomPassword()" class="text-xs font-semibold text-amber-600 hover:underline cursor-pointer">Сгенерировать</button>
+          </div>
+          <input id="userPassInput" type="text" required placeholder="Введите пароль" class="form-input" />
+        </div>
+
+        <div>
+          <label class="form-label">Имя / Комментарий</label>
+          <input id="userNameInput" type="text" required placeholder="Например: Мастер участка" class="form-input" />
+        </div>
+
+        <div>
+          <label class="form-label">Роль</label>
+          <select id="userRoleInput" class="form-input">
+            <option value="viewer">Наблюдатель (только просмотр и поиск)</option>
+            <option value="admin">Администратор (полный доступ)</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-4 border-t border-slate-100">
+          <button type="button" onclick="closeUserModal()"
+            class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Отмена
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-bold shadow-sm cursor-pointer">
+            Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ПРОСМОТР ФОТО ==================== -->
+  <div id="photoModal" class="modal-backdrop hidden" onclick="closePhotoModal()">
+    <div class="bg-white rounded-2xl p-3 max-w-2xl w-full shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-2 pb-2">
+        <span id="photoModalTitle" class="font-bold text-sm text-slate-800"></span>
+        <button onclick="closePhotoModal()" class="text-slate-400 hover:text-slate-800 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+      <img id="photoModalImg" src="" alt="Удостоверение" class="w-full max-h-[75vh] object-contain rounded-xl bg-slate-100" />
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
