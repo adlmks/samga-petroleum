@@ -11,7 +11,7 @@ let viewMode = 'table';
 let selectedPhotoFile = null;
 
 function createIdPlaceholder(name, division) {
-  const color = division === 'SAMGA' ? '#f59e0b' : '#0284c7';
+  const color = division === 'SAMGA' ? '#7dd3fc' : '#93c5fd';
   const initials = (name || 'SP')
     .split(' ')
     .slice(0, 2)
@@ -21,11 +21,14 @@ function createIdPlaceholder(name, division) {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
       <rect width="320" height="200" rx="14" fill="#f1f5f9"/>
-      <rect width="320" height="44" rx="14" fill="#0f172a"/>
-      <rect y="30" width="320" height="14" fill="#0f172a"/>
+      <rect width="320" height="44" rx="14" fill="#35628e"/>
+      <rect y="30" width="320" height="14" fill="#35628e"/>
       <text x="16" y="28" fill="${color}" font-family="Arial, sans-serif" font-size="14" font-weight="bold">УДОСТОВЕРЕНИЕ • ${division}</text>
       <circle cx="56" cy="112" r="28" fill="#cbd5e1"/>
       <text x="56" y="119" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${initials}</text>
+      <rect x="100" y="92" width="180" height="12" rx="6" fill="#cbd5e1"/>
+      <rect x="100" y="114" width="140" height="10" rx="5" fill="#e2e8f0"/>
+      <rect x="100" y="134" width="110" height="10" rx="5" fill="#e2e8f0"/>
       <text x="16" y="182" fill="#64748b" font-family="Arial, sans-serif" font-size="11">${name}</text>
     </svg>
   `;
@@ -128,7 +131,7 @@ function initApp() {
   document.getElementById('actionsHeader').classList.toggle('hidden', !isAdmin);
 
   switchTab('monitoring');
-  renderEmployees();
+  setViewMode(viewMode);
   if (isAdmin) renderUsers();
 }
 
@@ -144,11 +147,11 @@ function setViewMode(mode) {
   viewMode = mode;
   const isTable = mode === 'table';
   document.getElementById('viewTableBtn').className = isTable
-    ? 'px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white cursor-pointer'
-    : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer';
+    ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
+    : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
   document.getElementById('viewCardsBtn').className = !isTable
-    ? 'px-3 py-1.5 text-xs font-semibold bg-slate-900 text-white cursor-pointer'
-    : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 cursor-pointer';
+    ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
+    : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
   renderEmployees();
 }
 
@@ -203,14 +206,14 @@ function renderEmployees() {
   const tbody = document.getElementById('employeeTableBody');
   tbody.innerHTML = list.map(emp => {
     const divClass = emp.division === 'SAMGA'
-      ? 'bg-amber-50 text-amber-800 border-amber-200'
-      : 'bg-sky-50 text-sky-800 border-sky-200';
+      ? 'bg-sky-50 text-sky-800 border-sky-200'
+      : 'bg-indigo-50/80 text-indigo-800 border-indigo-200';
     return `
-      <tr class="hover:bg-slate-50/80 transition">
+      <tr class="hover:bg-sky-50/40 transition">
         <td class="py-3 px-4">
           <div class="flex items-center gap-3">
             <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
-              class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" />
+              class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
             <div class="font-semibold text-slate-900">${emp.name}</div>
           </div>
         </td>
@@ -224,7 +227,7 @@ function renderEmployees() {
           <div class="flex items-center gap-2">
             ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
             <span class="font-bold text-slate-900 min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
-            ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+            ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
           </div>
         </td>
         <td class="py-3 px-4">
@@ -246,8 +249,8 @@ function renderEmployees() {
   const cards = document.getElementById('cardsContainer');
   cards.innerHTML = list.map(emp => {
     const divClass = emp.division === 'SAMGA'
-      ? 'bg-amber-50 text-amber-800 border-amber-200'
-      : 'bg-sky-50 text-sky-800 border-sky-200';
+      ? 'bg-sky-50 text-sky-800 border-sky-200'
+      : 'bg-indigo-50/80 text-indigo-800 border-indigo-200';
     return `
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
         <div class="flex items-start gap-3">
@@ -267,7 +270,7 @@ function renderEmployees() {
             <div class="flex items-center gap-1.5">
               ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
               <span class="font-bold text-slate-900">${emp.daysWorked} дн.</span>
-              ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-amber-100 text-amber-900 font-bold cursor-pointer">+</button>` : ''}
+              ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
             </div>
           </div>
         </div>
@@ -426,12 +429,12 @@ function closePhotoModal() {
 function renderUsers() {
   const tbody = document.getElementById('usersTableBody');
   tbody.innerHTML = users.map(u => `
-    <tr class="hover:bg-slate-50/80 transition">
+    <tr class="hover:bg-sky-50/40 transition">
       <td class="py-3 px-4 font-bold text-slate-900">${u.id}</td>
       <td class="py-3 px-4 font-mono text-slate-600">${u.password}</td>
       <td class="py-3 px-4 text-slate-700">${u.name}</td>
       <td class="py-3 px-4">
-        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${u.role === 'admin' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
+        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${u.role === 'admin' ? 'bg-sky-100 text-sky-900 border border-sky-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
           ${u.role === 'admin' ? 'Администратор' : 'Наблюдатель'}
         </span>
       </td>
