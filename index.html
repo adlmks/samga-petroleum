@@ -338,21 +338,37 @@
           <img id="photoPreview" src="" alt="Предпросмотр" class="h-28 rounded-xl border border-[#d8e3ef] object-cover" />
         </div>
 
-        <div class="pt-2">
-          <span class="form-label mb-2">Наличие СИЗ</span>
+        <div class="pt-2 space-y-3">
+          <span class="form-label mb-1">Наличие СИЗ и размеры</span>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label class="ppe-checkbox">
-              <input id="empUniform" type="checkbox" class="w-4 h-4 accent-[#4f83b5]" />
-              <span>Спецодежда</span>
-            </label>
-            <label class="ppe-checkbox">
-              <input id="empBoots" type="checkbox" class="w-4 h-4 accent-[#4f83b5]" />
-              <span>Спецобувь</span>
-            </label>
-            <label class="ppe-checkbox">
-              <input id="empHat" type="checkbox" class="w-4 h-4 accent-[#4f83b5]" />
-              <span>Шапка</span>
-            </label>
+            <div class="space-y-2">
+              <label class="ppe-checkbox">
+                <input id="empUniform" type="checkbox" onchange="togglePpeSizeField('uniform')" class="w-4 h-4 accent-[#4f83b5]" />
+                <span>Спецодежда</span>
+              </label>
+              <div id="empUniformSizeWrap" class="hidden">
+                <label for="empUniformSize" class="form-label text-xs">Размер спецодежды *</label>
+                <input id="empUniformSize" type="text" placeholder="Например: 52/182 или XL" class="form-input py-2 text-xs" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="ppe-checkbox">
+                <input id="empBoots" type="checkbox" onchange="togglePpeSizeField('boots')" class="w-4 h-4 accent-[#4f83b5]" />
+                <span>Спецобувь</span>
+              </label>
+              <div id="empBootsSizeWrap" class="hidden">
+                <label for="empBootsSize" class="form-label text-xs">Размер спецобуви *</label>
+                <input id="empBootsSize" type="text" placeholder="Например: 43" class="form-input py-2 text-xs" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="ppe-checkbox">
+                <input id="empHat" type="checkbox" class="w-4 h-4 accent-[#4f83b5]" />
+                <span>Шапка</span>
+              </label>
+            </div>
           </div>
         </div>
 
