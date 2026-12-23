@@ -2,12 +2,46 @@ const SUPABASE_URL = 'https://arwwweberbnerjdxxutm.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_BbudDq25XylcsTIVm1UdcQ_Bq0rr9gt';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+const SESSION_KEY = 'samga_session_v1';
+
+let users = [];
+let employees = [];
+let currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+let viewMode = 'table';
+let selectedPhotoFile = null;
+
+function createIdPlaceholder(name, division) {
+  const color = division === 'SAMGA' ? '#f59e0b' : '#0284c7';
+  const initials = (name || 'SP')
+    .split(' ')
+    .slice(0, 2)
+    .map(w => w[0] || '')
+    .join('')
+    .toUpperCase();
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+      <rect width="320" height="200" rx="14" fill="#f1f5f9"/>
+      <rect width="320" height="44" rx="14" fill="#0f172a"/>
+      <rect y="30" width="320" height="14" fill="#0f172a"/>
+      <text x="16" y="28" fill="${color}" font-family="Arial, sans-serif" font-size="14" font-weight="bold">УДОСТОВЕРЕНИЕ • ${division}</text>
+      <circle cx="56" cy="112" r="28" fill="#cbd5e1"/>
+      <text x="56" y="119" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${initials}</text>
+      <text x="16" y="182" fill="#64748b" font-family="Arial, sans-serif" font-size="11">${name}</text>
+    </svg>
+  `;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+
 // Загрузка пользователей и сотрудников из БД
 async function loadData() {
-  const [{ data: uData }, { data: eData }] = await Promise.all([
+  const [{ data: uData, error: uErr }, { data: eData, error: eErr }] = await Promise.all([
     db.from('app_users').select('*'),
     db.from('employees').select('*').order('id', { ascending: false })
   ]);
+
+  if (uErr) console.error('Ошибка загрузки app_users:', uErr);
+  if (eErr) console.error('Ошибка загрузки employees:', eErr);
+
   users = uData || [];
   employees = (eData || []).map(e => ({
     id: e.id,
@@ -24,9 +58,8 @@ async function loadData() {
   }));
 }
 
-// Загрузка фото удостоверения в Storage
 async function uploadIdPhoto(file) {
-  const ext = file.name.split('.').pop();
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { error } = await db.storage.from('id-photos').upload(fileName, file);
   if (error) throw error;
@@ -37,9 +70,10 @@ async function uploadIdPhoto(file) {
 // ==================== АВТОРИЗАЦИЯ ====================
 document.getElementById('loginForm').addEventListener('submit', function (e) {
   e.preventDefault();
-  const id = document.getElementById('loginId').value.trim();
-  const pass = document.getElementById('loginPassword').value.trim();
-  attemptLogin(id, pass);
+  attemptLogin(
+    document.getElementById('loginId').value.trim(),
+    document.getElementById('loginPassword').value.trim()
+  );
 });
 
 function quickLogin(id, pass) {
@@ -52,25 +86,30 @@ function attemptLogin(id, pass) {
   const errEl = document.getElementById('loginError');
   const found = users.find(u => u.id === id && u.password === pass);
   if (!found) {
-    errEl.textContent = 'Неверный ID или пароль. Проверьте данные и попробуйте снова.';
+    errEl.textContent = 'Неверный ID или пароль (или не загрузилась таблица app_users).';
     errEl.classList.remove('hidden');
     return;
   }
   errEl.classList.add('hidden');
   currentUser = found;
-  localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(currentUser));
+  localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
   initApp();
 }
 
 function logout() {
   currentUser = null;
-  localStorage.removeItem(STORAGE_KEYS.session);
+  localStorage.removeItem(SESSION_KEY);
   document.getElementById('appView').classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
 }
 
 // ==================== ИНИЦИАЛИЗАЦИЯ ====================
 function initApp() {
+  if (currentUser && !users.some(u => u.id === currentUser.id)) {
+    currentUser = null;
+    localStorage.removeItem(SESSION_KEY);
+  }
+
   if (!currentUser) {
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('appView').classList.add('hidden');
@@ -113,7 +152,7 @@ function setViewMode(mode) {
   renderEmployees();
 }
 
-// ==================== РЕНДЕР СОТРУДНИКОВ ====================
+// ==================== СОТРУДНИКИ ====================
 function getFilteredEmployees() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const div = document.getElementById('filterDivision').value;
@@ -135,7 +174,9 @@ function updateKpi() {
   const samga = employees.filter(e => e.division === 'SAMGA').length;
   const azimut = employees.filter(e => e.division === 'AZIMUT').length;
   const fullPpe = employees.filter(e => e.uniform && e.boots && e.hat).length;
-  const avgDays = total ? (employees.reduce((s, e) => s + Number(e.daysWorked || 0), 0) / total).toFixed(1) : 0;
+  const avgDays = total
+    ? (employees.reduce((s, e) => s + Number(e.daysWorked || 0), 0) / total).toFixed(1)
+    : 0;
 
   document.getElementById('kpiTotal').textContent = total;
   document.getElementById('kpiSamga').textContent = samga;
@@ -159,7 +200,6 @@ function renderEmployees() {
   document.getElementById('tableContainer').classList.toggle('hidden', list.length === 0 || viewMode !== 'table');
   document.getElementById('cardsContainer').classList.toggle('hidden', list.length === 0 || viewMode !== 'cards');
 
-  // Таблица
   const tbody = document.getElementById('employeeTableBody');
   tbody.innerHTML = list.map(emp => {
     const divClass = emp.division === 'SAMGA'
@@ -170,7 +210,7 @@ function renderEmployees() {
         <td class="py-3 px-4">
           <div class="flex items-center gap-3">
             <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
-              class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
+              class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" />
             <div class="font-semibold text-slate-900">${emp.name}</div>
           </div>
         </td>
@@ -203,7 +243,6 @@ function renderEmployees() {
     `;
   }).join('');
 
-  // Карточки
   const cards = document.getElementById('cardsContainer');
   cards.innerHTML = list.map(emp => {
     const divClass = emp.division === 'SAMGA'
@@ -255,15 +294,18 @@ async function changeDays(id, delta) {
     .from('employees')
     .update({ days_worked: nextDays, updated_at: new Date().toISOString() })
     .eq('id', id);
-  if (!error) {
-    emp.daysWorked = nextDays;
-    renderEmployees();
+  if (error) {
+    alert('Ошибка сохранения дней: ' + error.message);
+    return;
   }
+  emp.daysWorked = nextDays;
+  renderEmployees();
 }
 
 // ==================== МОДАЛКА СОТРУДНИКА ====================
 function openEmployeeModal(id = null) {
   const isEdit = id !== null;
+  selectedPhotoFile = null;
   document.getElementById('employeeModalTitle').textContent = isEdit ? 'Редактировать сотрудника' : 'Добавить сотрудника';
   document.getElementById('empPhotoFile').value = '';
 
@@ -299,52 +341,71 @@ function closeEmployeeModal() {
 function handlePhotoUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
+  selectedPhotoFile = file;
   const reader = new FileReader();
   reader.onload = function (ev) {
-    document.getElementById('empPhotoData').value = ev.target.result;
     document.getElementById('photoPreview').src = ev.target.result;
     document.getElementById('photoPreviewWrap').classList.remove('hidden');
   };
   reader.readAsDataURL(file);
 }
 
-document.getElementById('employeeForm').addEventListener('submit', function (e) {
+document.getElementById('employeeForm').addEventListener('submit', async function (e) {
   e.preventDefault();
   const idVal = document.getElementById('empId').value;
   const name = document.getElementById('empName').value.trim();
   const division = document.getElementById('empDivision').value;
-  const photo = document.getElementById('empPhotoData').value || createIdPlaceholder(name, division);
 
-  const data = {
-    id: idVal ? Number(idVal) : Date.now(),
+  let photoUrl = document.getElementById('empPhotoData').value;
+  if (selectedPhotoFile) {
+    try {
+      photoUrl = await uploadIdPhoto(selectedPhotoFile);
+    } catch (err) {
+      alert('Ошибка загрузки фото в Storage: ' + err.message);
+      return;
+    }
+  }
+  if (!photoUrl || photoUrl.startsWith('data:image/svg+xml')) {
+    photoUrl = null;
+  }
+
+  const payload = {
     name,
     phone: document.getElementById('empPhone').value.trim(),
-    arrivalDate: document.getElementById('empArrival').value,
+    arrival_date: document.getElementById('empArrival').value,
     division,
-    group: document.getElementById('empGroup').value,
-    daysWorked: Number(document.getElementById('empDaysWorked').value) || 0,
+    emp_group: document.getElementById('empGroup').value,
+    days_worked: Math.max(0, Math.min(31, Number(document.getElementById('empDaysWorked').value) || 0)),
     uniform: document.getElementById('empUniform').checked,
     boots: document.getElementById('empBoots').checked,
     hat: document.getElementById('empHat').checked,
-    photo
+    photo_url: photoUrl,
+    updated_at: new Date().toISOString()
   };
 
-  if (idVal) {
-    const idx = employees.findIndex(emp => emp.id === Number(idVal));
-    if (idx > -1) employees[idx] = data;
-  } else {
-    employees.unshift(data);
+  const query = idVal
+    ? db.from('employees').update(payload).eq('id', Number(idVal))
+    : db.from('employees').insert(payload);
+
+  const { error } = await query;
+  if (error) {
+    alert('Ошибка сохранения сотрудника: ' + error.message);
+    return;
   }
 
-  saveEmployees();
   closeEmployeeModal();
+  await loadData();
   renderEmployees();
 });
 
-function deleteEmployee(id) {
+async function deleteEmployee(id) {
   if (!confirm('Удалить этого сотрудника из системы?')) return;
-  employees = employees.filter(e => e.id !== id);
-  saveEmployees();
+  const { error } = await db.from('employees').delete().eq('id', id);
+  if (error) {
+    alert('Ошибка удаления: ' + error.message);
+    return;
+  }
+  await loadData();
   renderEmployees();
 }
 
@@ -415,7 +476,7 @@ function generateRandomPassword() {
   document.getElementById('userPassInput').value = pass;
 }
 
-document.getElementById('userForm').addEventListener('submit', function (e) {
+document.getElementById('userForm').addEventListener('submit', async function (e) {
   e.preventDefault();
   const originalId = document.getElementById('editUserOriginalId').value;
   const newUser = {
@@ -426,31 +487,46 @@ document.getElementById('userForm').addEventListener('submit', function (e) {
   };
 
   if (originalId) {
-    const idx = users.findIndex(u => u.id === originalId);
-    if (idx > -1) users[idx] = newUser;
+    const { error } = await db.from('app_users').update(newUser).eq('id', originalId);
+    if (error) {
+      alert('Ошибка обновления доступа: ' + error.message);
+      return;
+    }
     if (currentUser.id === originalId) {
       currentUser = newUser;
-      localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(currentUser));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
     }
   } else {
     if (users.some(u => u.id === newUser.id)) {
       alert('Пользователь с таким ID уже существует!');
       return;
     }
-    users.push(newUser);
+    const { error } = await db.from('app_users').insert(newUser);
+    if (error) {
+      alert('Ошибка создания доступа: ' + error.message);
+      return;
+    }
   }
 
-  saveUsers();
   closeUserModal();
+  await loadData();
   renderUsers();
 });
 
-function deleteUser(id) {
+async function deleteUser(id) {
   if (!confirm(`Удалить доступ для ID "${id}"?`)) return;
-  users = users.filter(u => u.id !== id);
-  saveUsers();
+  const { error } = await db.from('app_users').delete().eq('id', id);
+  if (error) {
+    alert('Ошибка удаления доступа: ' + error.message);
+    return;
+  }
+  await loadData();
   renderUsers();
 }
 
-// Запуск при загрузке страницы
-initApp();
+async function startApp() {
+  await loadData();
+  initApp();
+}
+
+startApp();
