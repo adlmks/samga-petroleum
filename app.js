@@ -55,9 +55,11 @@ async function loadData() {
     group: e.emp_group,
     wagonNumber: e.wagon_number || '',
     daysWorked: e.days_worked,
-    uniform: e.uniform,
-    boots: e.boots,
-    hat: e.hat,
+    uniform: Boolean(e.uniform),
+    uniformSize: e.uniform_size || '',
+    boots: Boolean(e.boots),
+    bootsSize: e.boots_size || '',
+    hat: Boolean(e.hat),
     photo: e.photo_url || createIdPlaceholder(e.name, e.division)
   }));
 }
@@ -169,7 +171,7 @@ function populateWagonFilters() {
 
   const optionsHtml =
     '<option value="ALL">Все вагоны</option>' +
-    wagons.map(w => `<option value="${w}">Вагон ${w}</option>`).join('');
+    wagons.map(w => `<option value="${escapeHtml(w)}">Вагон ${escapeHtml(w)}</option>`).join('');
 
   topSel.innerHTML = optionsHtml;
   botSel.innerHTML = optionsHtml;
@@ -198,6 +200,14 @@ function resetFilters() {
 }
 
 // ==================== СОТРУДНИКИ ====================
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function getFilteredEmployees() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const div = document.getElementById('filterDivision').value;
@@ -236,9 +246,10 @@ function updateKpi() {
   document.getElementById('kpiAvgDays').textContent = avgDays;
 }
 
-function ppeBadge(label, ok) {
+function ppeBadge(label, ok, size = '') {
+  const sizeText = ok && size ? ` (${escapeHtml(size)})` : '';
   return ok
-    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${label}: ✓</span>`
+    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${label}: ✓${sizeText}</span>`
     : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-600 border border-rose-200">${label}: ✕</span>`;
 }
 
@@ -258,7 +269,7 @@ function renderEmployees() {
       ? 'bg-sky-50 text-sky-800 border-sky-200'
       : 'bg-indigo-50/80 text-indigo-800 border-indigo-200';
     const wagonLabel = emp.wagonNumber
-      ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${emp.wagonNumber}</span>`
+      ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${escapeHtml(emp.wagonNumber)}</span>`
       : `<span class="text-xs text-[#8fa5bc]">Не указан</span>`;
 
     return `
@@ -267,16 +278,16 @@ function renderEmployees() {
           <div class="flex items-center gap-3">
             <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
               class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
-            <div class="font-semibold text-[#1e334a]">${emp.name}</div>
+            <div class="font-semibold text-[#1e334a]">${escapeHtml(emp.name)}</div>
           </div>
         </td>
-        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${emp.phone}</td>
+        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.phone)}</td>
         <td class="py-3 px-4">
-          <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${divClass}">${emp.division}</span>
-          <div class="text-xs text-[#5b7694] mt-0.5">${emp.group}</div>
+          <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
+          <div class="text-xs text-[#5b7694] mt-0.5">${escapeHtml(emp.group)}</div>
         </td>
         <td class="py-3 px-4 whitespace-nowrap">${wagonLabel}</td>
-        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${emp.arrivalDate}</td>
+        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.arrivalDate)}</td>
         <td class="py-3 px-4">
           <div class="flex items-center gap-2">
             ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
@@ -286,8 +297,8 @@ function renderEmployees() {
         </td>
         <td class="py-3 px-4">
           <div class="flex flex-wrap gap-1">
-            ${ppeBadge('Одежда', emp.uniform)}
-            ${ppeBadge('Обувь', emp.boots)}
+            ${ppeBadge('Одежда', emp.uniform, emp.uniformSize)}
+            ${ppeBadge('Обувь', emp.boots, emp.bootsSize)}
             ${ppeBadge('Шапка', emp.hat)}
           </div>
         </td>
@@ -311,15 +322,15 @@ function renderEmployees() {
           <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
             class="w-20 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0" />
           <div class="min-w-0">
-            <h4 class="font-bold text-[#1e334a] text-sm truncate">${emp.name}</h4>
-            <p class="text-xs text-[#5b7694]">${emp.phone}</p>
-            <span class="inline-flex mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${divClass}">${emp.division}</span>
+            <h4 class="font-bold text-[#1e334a] text-sm truncate">${escapeHtml(emp.name)}</h4>
+            <p class="text-xs text-[#5b7694]">${escapeHtml(emp.phone)}</p>
+            <span class="inline-flex mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
           </div>
         </div>
         <div class="text-xs text-[#4a6582] space-y-1 bg-[#f4f8fc] rounded-xl p-3">
-          <div><span class="font-semibold">Группа:</span> ${emp.group}</div>
-          <div><span class="font-semibold">Вагон:</span> ${emp.wagonNumber ? `Вагон ${emp.wagonNumber}` : 'Не указан'}</div>
-          <div><span class="font-semibold">Прибытие:</span> ${emp.arrivalDate}</div>
+          <div><span class="font-semibold">Группа:</span> ${escapeHtml(emp.group)}</div>
+          <div><span class="font-semibold">Вагон:</span> ${emp.wagonNumber ? `Вагон ${escapeHtml(emp.wagonNumber)}` : 'Не указан'}</div>
+          <div><span class="font-semibold">Прибытие:</span> ${escapeHtml(emp.arrivalDate)}</div>
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold">Отработано в месяце:</span>
             <div class="flex items-center gap-1.5">
@@ -330,8 +341,8 @@ function renderEmployees() {
           </div>
         </div>
         <div class="flex flex-wrap gap-1">
-          ${ppeBadge('Одежда', emp.uniform)}
-          ${ppeBadge('Обувь', emp.boots)}
+          ${ppeBadge('Одежда', emp.uniform, emp.uniformSize)}
+          ${ppeBadge('Обувь', emp.boots, emp.bootsSize)}
           ${ppeBadge('Шапка', emp.hat)}
         </div>
         ${isAdmin ? `
@@ -361,6 +372,21 @@ async function changeDays(id, delta) {
 }
 
 // ==================== МОДАЛКА СОТРУДНИКА ====================
+function togglePpeSizeField(type, keepValue = false) {
+  const isUniform = type === 'uniform';
+  const checkbox = document.getElementById(isUniform ? 'empUniform' : 'empBoots');
+  const wrap = document.getElementById(isUniform ? 'empUniformSizeWrap' : 'empBootsSizeWrap');
+  const input = document.getElementById(isUniform ? 'empUniformSize' : 'empBootsSize');
+  if (!checkbox || !wrap || !input) return;
+
+  const checked = checkbox.checked;
+  wrap.classList.toggle('hidden', !checked);
+  input.required = checked;
+  if (!checked && !keepValue) {
+    input.value = '';
+  }
+}
+
 function openEmployeeModal(id = null) {
   const isEdit = id !== null;
   selectedPhotoFile = null;
@@ -378,7 +404,9 @@ function openEmployeeModal(id = null) {
     document.getElementById('empWagon').value = emp.wagonNumber || '';
     document.getElementById('empDaysWorked').value = emp.daysWorked;
     document.getElementById('empUniform').checked = emp.uniform;
+    document.getElementById('empUniformSize').value = emp.uniformSize || '';
     document.getElementById('empBoots').checked = emp.boots;
+    document.getElementById('empBootsSize').value = emp.bootsSize || '';
     document.getElementById('empHat').checked = emp.hat;
     document.getElementById('empPhotoData').value = emp.photo;
     document.getElementById('photoPreview').src = emp.photo;
@@ -387,10 +415,14 @@ function openEmployeeModal(id = null) {
     document.getElementById('employeeForm').reset();
     document.getElementById('empId').value = '';
     document.getElementById('empWagon').value = '';
+    document.getElementById('empUniformSize').value = '';
+    document.getElementById('empBootsSize').value = '';
     document.getElementById('empPhotoData').value = '';
     document.getElementById('photoPreviewWrap').classList.add('hidden');
   }
 
+  togglePpeSizeField('uniform', isEdit);
+  togglePpeSizeField('boots', isEdit);
   document.getElementById('employeeModal').classList.remove('hidden');
 }
 
@@ -416,6 +448,16 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
   const name = document.getElementById('empName').value.trim();
   const division = document.getElementById('empDivision').value;
 
+  const uniform = document.getElementById('empUniform').checked;
+  const boots = document.getElementById('empBoots').checked;
+  const uniformSize = uniform ? document.getElementById('empUniformSize').value.trim() : '';
+  const bootsSize = boots ? document.getElementById('empBootsSize').value.trim() : '';
+
+  if ((uniform && !uniformSize) || (boots && !bootsSize)) {
+    alert('Укажите размер для выбранных СИЗ.');
+    return;
+  }
+
   let photoUrl = document.getElementById('empPhotoData').value;
   if (selectedPhotoFile) {
     try {
@@ -437,8 +479,10 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
     emp_group: document.getElementById('empGroup').value,
     wagon_number: document.getElementById('empWagon').value.trim(),
     days_worked: Math.max(0, Math.min(31, Number(document.getElementById('empDaysWorked').value) || 0)),
-    uniform: document.getElementById('empUniform').checked,
-    boots: document.getElementById('empBoots').checked,
+    uniform,
+    uniform_size: uniformSize,
+    boots,
+    boots_size: bootsSize,
     hat: document.getElementById('empHat').checked,
     photo_url: photoUrl,
     updated_at: new Date().toISOString()
@@ -488,17 +532,17 @@ function renderUsers() {
   const tbody = document.getElementById('usersTableBody');
   tbody.innerHTML = users.map(u => `
     <tr class="hover:bg-sky-50/40 transition">
-      <td class="py-3 px-4 font-bold text-[#1e334a]">${u.id}</td>
-      <td class="py-3 px-4 font-mono text-[#4a6582]">${u.password}</td>
-      <td class="py-3 px-4 text-[#27425d]">${u.name}</td>
+      <td class="py-3 px-4 font-bold text-[#1e334a]">${escapeHtml(u.id)}</td>
+      <td class="py-3 px-4 font-mono text-[#4a6582]">${escapeHtml(u.password)}</td>
+      <td class="py-3 px-4 text-[#27425d]">${escapeHtml(u.name)}</td>
       <td class="py-3 px-4">
         <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${u.role === 'admin' ? 'bg-sky-100 text-sky-900 border border-sky-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
           ${u.role === 'admin' ? 'Администратор' : 'Наблюдатель'}
         </span>
       </td>
       <td class="py-3 px-4 text-right whitespace-nowrap">
-        <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-        ${u.id !== currentUser.id ? `<button onclick="deleteUser('${u.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>` : ''}
+        <button onclick="openUserModal('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+        ${u.id !== currentUser.id ? `<button onclick="deleteUser('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>` : ''}
       </td>
     </tr>
   `).join('');
