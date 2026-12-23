@@ -53,6 +53,7 @@ async function loadData() {
     arrivalDate: e.arrival_date,
     division: e.division,
     group: e.emp_group,
+    wagonNumber: e.wagon_number || '',
     daysWorked: e.days_worked,
     uniform: e.uniform,
     boots: e.boots,
@@ -155,20 +156,67 @@ function setViewMode(mode) {
   renderEmployees();
 }
 
+// ==================== ВАГОНЫ И ФИЛЬТРЫ ====================
+function populateWagonFilters() {
+  const topSel = document.getElementById('filterWagonTop');
+  const botSel = document.getElementById('filterWagonBottom');
+  if (!topSel || !botSel) return;
+
+  const currentVal = topSel.value || 'ALL';
+  const wagons = [...new Set(
+    employees.map(e => (e.wagonNumber || '').trim()).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }));
+
+  const optionsHtml =
+    '<option value="ALL">Все вагоны</option>' +
+    wagons.map(w => `<option value="${w}">Вагон ${w}</option>`).join('');
+
+  topSel.innerHTML = optionsHtml;
+  botSel.innerHTML = optionsHtml;
+
+  const validVal = wagons.includes(currentVal) ? currentVal : 'ALL';
+  topSel.value = validVal;
+  botSel.value = validVal;
+}
+
+function syncWagonFilters(source) {
+  const topSel = document.getElementById('filterWagonTop');
+  const botSel = document.getElementById('filterWagonBottom');
+  if (source === 'top') botSel.value = topSel.value;
+  else topSel.value = botSel.value;
+  renderEmployees();
+}
+
+function resetFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterDivision').value = 'ALL';
+  document.getElementById('filterGroup').value = 'ALL';
+  document.getElementById('filterWagonTop').value = 'ALL';
+  document.getElementById('filterWagonBottom').value = 'ALL';
+  document.getElementById('filterPpe').value = 'ALL';
+  renderEmployees();
+}
+
 // ==================== СОТРУДНИКИ ====================
 function getFilteredEmployees() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const div = document.getElementById('filterDivision').value;
   const grp = document.getElementById('filterGroup').value;
+  const wagon = document.getElementById('filterWagonTop').value;
   const ppe = document.getElementById('filterPpe').value;
 
   return employees.filter(emp => {
-    const matchSearch = !q || emp.name.toLowerCase().includes(q) || emp.phone.toLowerCase().includes(q);
+    const matchSearch =
+      !q ||
+      emp.name.toLowerCase().includes(q) ||
+      emp.phone.toLowerCase().includes(q) ||
+      (emp.wagonNumber || '').toLowerCase().includes(q);
     const matchDiv = div === 'ALL' || emp.division === div;
     const matchGrp = grp === 'ALL' || emp.group === grp;
+    const matchWagon = wagon === 'ALL' || (emp.wagonNumber || '').trim() === wagon;
     const isFull = emp.uniform && emp.boots && emp.hat;
     const matchPpe = ppe === 'ALL' || (ppe === 'FULL' ? isFull : !isFull);
-    return matchSearch && matchDiv && matchGrp && matchPpe;
+    return matchSearch && matchDiv && matchGrp && matchWagon && matchPpe;
   });
 }
 
@@ -195,6 +243,7 @@ function ppeBadge(label, ok) {
 }
 
 function renderEmployees() {
+  populateWagonFilters();
   updateKpi();
   const list = getFilteredEmployees();
   const isAdmin = currentUser && currentUser.role === 'admin';
@@ -208,25 +257,30 @@ function renderEmployees() {
     const divClass = emp.division === 'SAMGA'
       ? 'bg-sky-50 text-sky-800 border-sky-200'
       : 'bg-indigo-50/80 text-indigo-800 border-indigo-200';
+    const wagonLabel = emp.wagonNumber
+      ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${emp.wagonNumber}</span>`
+      : `<span class="text-xs text-[#8fa5bc]">Не указан</span>`;
+
     return `
       <tr class="hover:bg-sky-50/40 transition">
         <td class="py-3 px-4">
           <div class="flex items-center gap-3">
             <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
               class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
-            <div class="font-semibold text-slate-900">${emp.name}</div>
+            <div class="font-semibold text-[#1e334a]">${emp.name}</div>
           </div>
         </td>
-        <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${emp.phone}</td>
+        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${emp.phone}</td>
         <td class="py-3 px-4">
           <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${divClass}">${emp.division}</span>
-          <div class="text-xs text-slate-500 mt-0.5">${emp.group}</div>
+          <div class="text-xs text-[#5b7694] mt-0.5">${emp.group}</div>
         </td>
-        <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${emp.arrivalDate}</td>
+        <td class="py-3 px-4 whitespace-nowrap">${wagonLabel}</td>
+        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${emp.arrivalDate}</td>
         <td class="py-3 px-4">
           <div class="flex items-center gap-2">
             ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
-            <span class="font-bold text-slate-900 min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
+            <span class="font-bold text-[#1e334a] min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
             ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
           </div>
         </td>
@@ -239,7 +293,7 @@ function renderEmployees() {
         </td>
         ${isAdmin ? `
         <td class="py-3 px-4 text-right whitespace-nowrap">
-          <button onclick="openEmployeeModal(${emp.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 mr-1 cursor-pointer">Изм.</button>
+          <button onclick="openEmployeeModal(${emp.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
           <button onclick="deleteEmployee(${emp.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
         </td>` : ''}
       </tr>
@@ -252,24 +306,25 @@ function renderEmployees() {
       ? 'bg-sky-50 text-sky-800 border-sky-200'
       : 'bg-indigo-50/80 text-indigo-800 border-indigo-200';
     return `
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
+      <div class="bg-white rounded-2xl border border-[#d8e3ef] p-4 shadow-sm flex flex-col gap-3">
         <div class="flex items-start gap-3">
           <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
             class="w-20 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0" />
           <div class="min-w-0">
-            <h4 class="font-bold text-slate-900 text-sm truncate">${emp.name}</h4>
-            <p class="text-xs text-slate-500">${emp.phone}</p>
+            <h4 class="font-bold text-[#1e334a] text-sm truncate">${emp.name}</h4>
+            <p class="text-xs text-[#5b7694]">${emp.phone}</p>
             <span class="inline-flex mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${divClass}">${emp.division}</span>
           </div>
         </div>
-        <div class="text-xs text-slate-600 space-y-1 bg-slate-50 rounded-xl p-3">
+        <div class="text-xs text-[#4a6582] space-y-1 bg-[#f4f8fc] rounded-xl p-3">
           <div><span class="font-semibold">Группа:</span> ${emp.group}</div>
+          <div><span class="font-semibold">Вагон:</span> ${emp.wagonNumber ? `Вагон ${emp.wagonNumber}` : 'Не указан'}</div>
           <div><span class="font-semibold">Прибытие:</span> ${emp.arrivalDate}</div>
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold">Отработано в месяце:</span>
             <div class="flex items-center gap-1.5">
               ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
-              <span class="font-bold text-slate-900">${emp.daysWorked} дн.</span>
+              <span class="font-bold text-[#1e334a]">${emp.daysWorked} дн.</span>
               ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
             </div>
           </div>
@@ -280,8 +335,8 @@ function renderEmployees() {
           ${ppeBadge('Шапка', emp.hat)}
         </div>
         ${isAdmin ? `
-        <div class="flex gap-2 pt-2 border-t border-slate-100">
-          <button onclick="openEmployeeModal(${emp.id})" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Редактировать</button>
+        <div class="flex gap-2 pt-2 border-t border-[#ebf1f7]">
+          <button onclick="openEmployeeModal(${emp.id})" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
           <button onclick="deleteEmployee(${emp.id})" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
         </div>` : ''}
       </div>
@@ -320,6 +375,7 @@ function openEmployeeModal(id = null) {
     document.getElementById('empArrival').value = emp.arrivalDate;
     document.getElementById('empDivision').value = emp.division;
     document.getElementById('empGroup').value = emp.group;
+    document.getElementById('empWagon').value = emp.wagonNumber || '';
     document.getElementById('empDaysWorked').value = emp.daysWorked;
     document.getElementById('empUniform').checked = emp.uniform;
     document.getElementById('empBoots').checked = emp.boots;
@@ -330,6 +386,7 @@ function openEmployeeModal(id = null) {
   } else {
     document.getElementById('employeeForm').reset();
     document.getElementById('empId').value = '';
+    document.getElementById('empWagon').value = '';
     document.getElementById('empPhotoData').value = '';
     document.getElementById('photoPreviewWrap').classList.add('hidden');
   }
@@ -378,6 +435,7 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
     arrival_date: document.getElementById('empArrival').value,
     division,
     emp_group: document.getElementById('empGroup').value,
+    wagon_number: document.getElementById('empWagon').value.trim(),
     days_worked: Math.max(0, Math.min(31, Number(document.getElementById('empDaysWorked').value) || 0)),
     uniform: document.getElementById('empUniform').checked,
     boots: document.getElementById('empBoots').checked,
@@ -430,16 +488,16 @@ function renderUsers() {
   const tbody = document.getElementById('usersTableBody');
   tbody.innerHTML = users.map(u => `
     <tr class="hover:bg-sky-50/40 transition">
-      <td class="py-3 px-4 font-bold text-slate-900">${u.id}</td>
-      <td class="py-3 px-4 font-mono text-slate-600">${u.password}</td>
-      <td class="py-3 px-4 text-slate-700">${u.name}</td>
+      <td class="py-3 px-4 font-bold text-[#1e334a]">${u.id}</td>
+      <td class="py-3 px-4 font-mono text-[#4a6582]">${u.password}</td>
+      <td class="py-3 px-4 text-[#27425d]">${u.name}</td>
       <td class="py-3 px-4">
         <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${u.role === 'admin' ? 'bg-sky-100 text-sky-900 border border-sky-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
           ${u.role === 'admin' ? 'Администратор' : 'Наблюдатель'}
         </span>
       </td>
       <td class="py-3 px-4 text-right whitespace-nowrap">
-        <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 mr-1 cursor-pointer">Изм.</button>
+        <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
         ${u.id !== currentUser.id ? `<button onclick="deleteUser('${u.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>` : ''}
       </td>
     </tr>
