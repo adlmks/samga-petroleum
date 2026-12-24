@@ -245,7 +245,7 @@
               <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
               </svg>
-              <input id="vehicleSearchInput" type="text" placeholder="Поиск по марке, VIN или госномеру..."
+              <input id="vehicleSearchInput" type="text" placeholder="Поиск по марке, VIN, госномеру или топливной карте..."
                 oninput="renderVehicles()"
                 class="w-full pl-11 pr-4 py-2.5 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] placeholder:text-[#8fa5bc] focus:border-[#5b8ec2] focus:ring-2 focus:ring-[#5b8ec2]/15 outline-none text-sm transition" />
             </div>
@@ -275,8 +275,7 @@
                   <th class="py-3.5 px-4 font-semibold">Марка а/мобиля</th>
                   <th class="py-3.5 px-4 font-semibold">VIN</th>
                   <th class="py-3.5 px-4 font-semibold">Гос №</th>
-                  <th class="py-3.5 px-4 font-semibold">Год выпуска</th>
-                  <th class="py-3.5 px-4 font-semibold">Кол-во баков</th>
+                  <th class="py-3.5 px-4 font-semibold">Топливная карта</th>
                   <th class="py-3.5 px-4 font-semibold">Вид топлива</th>
                   <th id="vehicleActionsHeader" class="py-3.5 px-4 font-semibold text-right">Действия</th>
                 </tr>
@@ -441,7 +440,71 @@
     </div>
   </div>
 
-  <!-- ==================== МОДАЛКА: АВТОМОБИЛЬ ==================== -->
+  <!-- ==================== МОДАЛКА: КАРТОЧКА АВТОМОБИЛЯ ==================== -->
+  <div id="vehicleDetailModal" class="modal-backdrop hidden" onclick="closeVehicleDetailModal()">
+    <div class="modal-box max-w-xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef] bg-[#f4f8fc]">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-[#5b7694]">Карточка автомобиля</span>
+          <h3 id="vehDetailTitle" class="text-lg font-bold text-[#1e334a]"></h3>
+        </div>
+        <button onclick="closeVehicleDetailModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+          <div class="rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
+            <div class="text-xs text-[#5b7694]">Гос №</div>
+            <div id="vehDetailPlate" class="font-bold text-[#1e334a] mt-0.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
+            <div class="text-xs text-[#5b7694]">Вид топлива</div>
+            <div id="vehDetailFuel" class="font-bold text-[#1e334a] mt-0.5"></div>
+          </div>
+
+          <div class="sm:col-span-2 rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
+            <div class="text-xs text-[#5b7694]">VIN</div>
+            <div id="vehDetailVin" class="font-mono font-semibold text-[#1e334a] mt-0.5 break-all"></div>
+          </div>
+
+          <div class="sm:col-span-2 rounded-xl border border-[#dce6f2] bg-[#eef4fa]/70 p-3.5">
+            <div class="text-xs text-[#5b7694]">Топливная карта</div>
+            <div id="vehDetailCard" class="font-mono font-bold text-[#27425d] mt-0.5 tracking-wide"></div>
+          </div>
+
+          <div class="rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
+            <div class="text-xs text-[#5b7694]">Год выпуска</div>
+            <div id="vehDetailYear" class="font-bold text-[#1e334a] mt-0.5"></div>
+          </div>
+
+          <div class="rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
+            <div class="text-xs text-[#5b7694]">Количество баков</div>
+            <div id="vehDetailTanks" class="font-bold text-[#1e334a] mt-0.5"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-4 border-t border-[#e8eff6]">
+          <div id="vehDetailAdminActions" class="hidden flex gap-2">
+            <button type="button" id="vehDetailEditBtn"
+              class="px-4 py-2 rounded-xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-sm font-semibold text-[#27425d] cursor-pointer">
+              Редактировать
+            </button>
+            <button type="button" id="vehDetailDeleteBtn"
+              class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-sm font-semibold text-rose-600 cursor-pointer">
+              Удалить
+            </button>
+          </div>
+          <button type="button" onclick="closeVehicleDetailModal()"
+            class="ml-auto px-5 py-2 rounded-xl bg-[#4f83b5] hover:bg-[#3f71a1] text-white text-sm font-bold cursor-pointer">
+            Закрыть
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: АВТОМОБИЛЬ (ФОРМА) ==================== -->
   <div id="vehicleModal" class="modal-backdrop hidden">
     <div class="modal-box max-w-xl">
       <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
@@ -455,7 +518,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
             <label class="form-label">Марка а/мобиля</label>
-            <input id="vehModel" type="text" required placeholder="Например: HAVAL H5 или ГАЗ Газель (Фермер)" class="form-input" />
+            <input id="vehModel" type="text" required placeholder="Например: HAVAL H5 или ГАЗ 221717-5245 (Соболь 10 мест)" class="form-input" />
           </div>
 
           <div>
@@ -466,6 +529,11 @@
           <div>
             <label class="form-label">Гос №</label>
             <input id="vehPlate" type="text" required placeholder="389 BEC 13" class="form-input uppercase" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="form-label">Топливная карта</label>
+            <input id="vehFuelCard" type="text" placeholder="Например: 7341 0000 0335 0070" class="form-input font-mono" />
           </div>
 
           <div>
@@ -569,6 +637,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
