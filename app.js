@@ -6,9 +6,19 @@ const SESSION_KEY = 'samga_session_v1';
 
 let users = [];
 let employees = [];
+let vehicles = [];
 let currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+let activeTab = 'monitoring';
 let viewMode = 'table';
 let selectedPhotoFile = null;
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 function createIdPlaceholder(name, division) {
   const color = division === 'SAMGA' ? '#7dd3fc' : '#93c5fd';
@@ -35,15 +45,21 @@ function createIdPlaceholder(name, division) {
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 }
 
-// Загрузка пользователей и сотрудников из БД
+// Загрузка данных из БД
 async function loadData() {
-  const [{ data: uData, error: uErr }, { data: eData, error: eErr }] = await Promise.all([
+  const [
+    { data: uData, error: uErr },
+    { data: eData, error: eErr },
+    { data: vData, error: vErr }
+  ] = await Promise.all([
     db.from('app_users').select('*'),
-    db.from('employees').select('*').order('id', { ascending: false })
+    db.from('employees').select('*').order('id', { ascending: false }),
+    db.from('vehicles').select('*').order('id', { ascending: true })
   ]);
 
   if (uErr) console.error('Ошибка загрузки app_users:', uErr);
   if (eErr) console.error('Ошибка загрузки employees:', eErr);
+  if (vErr) console.error('Ошибка загрузки vehicles:', vErr);
 
   users = uData || [];
   employees = (eData || []).map(e => ({
@@ -61,6 +77,16 @@ async function loadData() {
     bootsSize: e.boots_size || '',
     hat: Boolean(e.hat),
     photo: e.photo_url || createIdPlaceholder(e.name, e.division)
+  }));
+
+  vehicles = (vData || []).map(v => ({
+    id: v.id,
+    model: v.model,
+    vin: v.vin || '',
+    plateNumber: v.plate_number || '',
+    year: v.year,
+    tanksCount: v.tanks_count ?? 1,
+    fuelType: v.fuel_type || 'бензин'
   }));
 }
 
@@ -82,17 +108,11 @@ document.getElementById('loginForm').addEventListener('submit', function (e) {
   );
 });
 
-function quickLogin(id, pass) {
-  document.getElementById('loginId').value = id;
-  document.getElementById('loginPassword').value = pass;
-  attemptLogin(id, pass);
-}
-
 function attemptLogin(id, pass) {
   const errEl = document.getElementById('loginError');
   const found = users.find(u => u.id === id && u.password === pass);
   if (!found) {
-    errEl.textContent = 'Неверный ID или пароль (или не загрузилась таблица app_users).';
+    errEl.textContent = 'Неверный ID или пароль.';
     errEl.classList.remove('hidden');
     return;
   }
@@ -132,18 +152,28 @@ function initApp() {
   document.getElementById('tabUsers').classList.toggle('hidden', !isAdmin);
   document.getElementById('addEmployeeBtn').classList.toggle('hidden', !isAdmin);
   document.getElementById('actionsHeader').classList.toggle('hidden', !isAdmin);
+  document.getElementById('addVehicleBtn').classList.toggle('hidden', !isAdmin);
+  document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !isAdmin);
 
-  switchTab('monitoring');
+  switchTab(activeTab === 'users' && !isAdmin ? 'monitoring' : activeTab);
   setViewMode(viewMode);
+  renderVehicles();
   if (isAdmin) renderUsers();
 }
 
 function switchTab(tab) {
-  const isMon = tab === 'monitoring';
-  document.getElementById('monitoringSection').classList.toggle('hidden', !isMon);
-  document.getElementById('usersSection').classList.toggle('hidden', isMon);
-  document.getElementById('tabMonitoring').classList.toggle('active', isMon);
-  document.getElementById('tabUsers').classList.toggle('active', !isMon);
+  if (tab === 'users' && (!currentUser || currentUser.role !== 'admin')) {
+    tab = 'monitoring';
+  }
+  activeTab = tab;
+
+  document.getElementById('monitoringSection').classList.toggle('hidden', tab !== 'monitoring');
+  document.getElementById('vehiclesSection').classList.toggle('hidden', tab !== 'vehicles');
+  document.getElementById('usersSection').classList.toggle('hidden', tab !== 'users');
+
+  document.getElementById('tabMonitoring').classList.toggle('active', tab === 'monitoring');
+  document.getElementById('tabVehicles').classList.toggle('active', tab === 'vehicles');
+  document.getElementById('tabUsers').classList.toggle('active', tab === 'users');
 }
 
 function setViewMode(mode) {
@@ -200,14 +230,6 @@ function resetFilters() {
 }
 
 // ==================== СОТРУДНИКИ ====================
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
 function getFilteredEmployees() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const div = document.getElementById('filterDivision').value;
@@ -369,6 +391,128 @@ async function changeDays(id, delta) {
   }
   emp.daysWorked = nextDays;
   renderEmployees();
+}
+
+// ==================== АВТОМОБИЛИ ====================
+function updateVehicleKpi() {
+  document.getElementById('vehKpiTotal').textContent = vehicles.length;
+  document.getElementById('vehKpiPetrol').textContent = vehicles.filter(v => v.fuelType === 'бензин').length;
+  document.getElementById('vehKpiDiesel').textContent = vehicles.filter(v => v.fuelType === 'д/т').length;
+  document.getElementById('vehKpiGas').textContent = vehicles.filter(v => v.fuelType === 'газ/бензин').length;
+}
+
+function getFilteredVehicles() {
+  const q = (document.getElementById('vehicleSearchInput')?.value || '').trim().toLowerCase();
+  const fuel = document.getElementById('filterFuelType')?.value || 'ALL';
+
+  return vehicles.filter(v => {
+    const matchSearch =
+      !q ||
+      v.model.toLowerCase().includes(q) ||
+      v.vin.toLowerCase().includes(q) ||
+      v.plateNumber.toLowerCase().includes(q);
+    const matchFuel = fuel === 'ALL' || v.fuelType === fuel;
+    return matchSearch && matchFuel;
+  });
+}
+
+function renderVehicles() {
+  updateVehicleKpi();
+  const list = getFilteredVehicles();
+  const isAdmin = currentUser && currentUser.role === 'admin';
+
+  document.getElementById('vehiclesEmptyState').classList.toggle('hidden', list.length > 0);
+  document.getElementById('vehiclesTableContainer').classList.toggle('hidden', list.length === 0);
+
+  const tbody = document.getElementById('vehiclesTableBody');
+  tbody.innerHTML = list.map((v, idx) => `
+    <tr class="hover:bg-sky-50/40 transition">
+      <td class="py-3 px-4 text-[#5b7694] font-semibold">${idx + 1}</td>
+      <td class="py-3 px-4 font-semibold text-[#1e334a]">${escapeHtml(v.model)}</td>
+      <td class="py-3 px-4 font-mono text-xs text-[#4a6582] whitespace-nowrap">${escapeHtml(v.vin)}</td>
+      <td class="py-3 px-4 whitespace-nowrap">
+        <span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">${escapeHtml(v.plateNumber)}</span>
+      </td>
+      <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(v.year)}</td>
+      <td class="py-3 px-4 text-[#1e334a] font-semibold whitespace-nowrap">${escapeHtml(v.tanksCount)}</td>
+      <td class="py-3 px-4 whitespace-nowrap">
+        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(v.fuelType)}</span>
+      </td>
+      ${isAdmin ? `
+      <td class="py-3 px-4 text-right whitespace-nowrap">
+        <button onclick="openVehicleModal(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+        <button onclick="deleteVehicle(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
+      </td>` : ''}
+    </tr>
+  `).join('');
+}
+
+function openVehicleModal(id = null) {
+  const isEdit = id !== null;
+  document.getElementById('vehicleModalTitle').textContent = isEdit ? 'Редактировать автомобиль' : 'Добавить автомобиль';
+
+  if (isEdit) {
+    const v = vehicles.find(x => x.id === id);
+    document.getElementById('vehId').value = v.id;
+    document.getElementById('vehModel').value = v.model;
+    document.getElementById('vehVin').value = v.vin;
+    document.getElementById('vehPlate').value = v.plateNumber;
+    document.getElementById('vehYear').value = v.year;
+    document.getElementById('vehTanks').value = v.tanksCount;
+    document.getElementById('vehFuel').value = v.fuelType;
+  } else {
+    document.getElementById('vehicleForm').reset();
+    document.getElementById('vehId').value = '';
+    document.getElementById('vehYear').value = 2025;
+    document.getElementById('vehTanks').value = 1;
+    document.getElementById('vehFuel').value = 'бензин';
+  }
+
+  document.getElementById('vehicleModal').classList.remove('hidden');
+}
+
+function closeVehicleModal() {
+  document.getElementById('vehicleModal').classList.add('hidden');
+}
+
+document.getElementById('vehicleForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  const idVal = document.getElementById('vehId').value;
+
+  const payload = {
+    model: document.getElementById('vehModel').value.trim(),
+    vin: document.getElementById('vehVin').value.trim().toUpperCase(),
+    plate_number: document.getElementById('vehPlate').value.trim().toUpperCase(),
+    year: Number(document.getElementById('vehYear').value) || 2025,
+    tanks_count: Math.max(1, Math.min(10, Number(document.getElementById('vehTanks').value) || 1)),
+    fuel_type: document.getElementById('vehFuel').value,
+    updated_at: new Date().toISOString()
+  };
+
+  const query = idVal
+    ? db.from('vehicles').update(payload).eq('id', Number(idVal))
+    : db.from('vehicles').insert(payload);
+
+  const { error } = await query;
+  if (error) {
+    alert('Ошибка сохранения автомобиля: ' + error.message);
+    return;
+  }
+
+  closeVehicleModal();
+  await loadData();
+  renderVehicles();
+});
+
+async function deleteVehicle(id) {
+  if (!confirm('Удалить этот автомобиль из базы?')) return;
+  const { error } = await db.from('vehicles').delete().eq('id', id);
+  if (error) {
+    alert('Ошибка удаления автомобиля: ' + error.message);
+    return;
+  }
+  await loadData();
+  renderVehicles();
 }
 
 // ==================== МОДАЛКА СОТРУДНИКА ====================
