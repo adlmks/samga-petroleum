@@ -84,6 +84,7 @@ async function loadData() {
     model: v.model,
     vin: v.vin || '',
     plateNumber: v.plate_number || '',
+    fuelCard: v.fuel_card || '',
     year: v.year,
     tanksCount: v.tanks_count ?? 1,
     fuelType: v.fuel_type || 'бензин'
@@ -410,7 +411,8 @@ function getFilteredVehicles() {
       !q ||
       v.model.toLowerCase().includes(q) ||
       v.vin.toLowerCase().includes(q) ||
-      v.plateNumber.toLowerCase().includes(q);
+      v.plateNumber.toLowerCase().includes(q) ||
+      (v.fuelCard || '').toLowerCase().includes(q);
     const matchFuel = fuel === 'ALL' || v.fuelType === fuel;
     return matchSearch && matchFuel;
   });
@@ -425,26 +427,65 @@ function renderVehicles() {
   document.getElementById('vehiclesTableContainer').classList.toggle('hidden', list.length === 0);
 
   const tbody = document.getElementById('vehiclesTableBody');
-  tbody.innerHTML = list.map((v, idx) => `
-    <tr class="hover:bg-sky-50/40 transition">
-      <td class="py-3 px-4 text-[#5b7694] font-semibold">${idx + 1}</td>
-      <td class="py-3 px-4 font-semibold text-[#1e334a]">${escapeHtml(v.model)}</td>
-      <td class="py-3 px-4 font-mono text-xs text-[#4a6582] whitespace-nowrap">${escapeHtml(v.vin)}</td>
-      <td class="py-3 px-4 whitespace-nowrap">
-        <span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">${escapeHtml(v.plateNumber)}</span>
-      </td>
-      <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(v.year)}</td>
-      <td class="py-3 px-4 text-[#1e334a] font-semibold whitespace-nowrap">${escapeHtml(v.tanksCount)}</td>
-      <td class="py-3 px-4 whitespace-nowrap">
-        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(v.fuelType)}</span>
-      </td>
-      ${isAdmin ? `
-      <td class="py-3 px-4 text-right whitespace-nowrap">
-        <button onclick="openVehicleModal(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-        <button onclick="deleteVehicle(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
-      </td>` : ''}
-    </tr>
-  `).join('');
+  tbody.innerHTML = list.map((v, idx) => {
+    const cardHtml = v.fuelCard
+      ? `<span class="font-mono text-xs font-semibold text-[#27425d] tracking-wide">${escapeHtml(v.fuelCard)}</span>`
+      : `<span class="text-xs text-[#8fa5bc]">Не привязана</span>`;
+
+    return `
+      <tr onclick="openVehicleDetailModal(${v.id})" class="hover:bg-sky-50/60 transition cursor-pointer">
+        <td class="py-3 px-4 text-[#5b7694] font-semibold">${idx + 1}</td>
+        <td class="py-3 px-4 font-semibold text-[#1e334a]">${escapeHtml(v.model)}</td>
+        <td class="py-3 px-4 font-mono text-xs text-[#4a6582] whitespace-nowrap">${escapeHtml(v.vin)}</td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          <span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">${escapeHtml(v.plateNumber)}</span>
+        </td>
+        <td class="py-3 px-4 whitespace-nowrap">${cardHtml}</td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(v.fuelType)}</span>
+        </td>
+        ${isAdmin ? `
+        <td class="py-3 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+          <button onclick="openVehicleModal(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+          <button onclick="deleteVehicle(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
+        </td>` : ''}
+      </tr>
+    `;
+  }).join('');
+}
+
+function openVehicleDetailModal(id) {
+  const v = vehicles.find(x => x.id === id);
+  if (!v) return;
+
+  document.getElementById('vehDetailTitle').textContent = v.model;
+  document.getElementById('vehDetailPlate').textContent = v.plateNumber || 'Не указан';
+  document.getElementById('vehDetailFuel').textContent = v.fuelType || 'Не указан';
+  document.getElementById('vehDetailVin').textContent = v.vin || 'Не указан';
+  document.getElementById('vehDetailCard').textContent = v.fuelCard || 'Не привязана';
+  document.getElementById('vehDetailYear').textContent = v.year ? String(v.year) : 'Не указан';
+  document.getElementById('vehDetailTanks').textContent = v.tanksCount ? `${v.tanksCount} шт.` : 'Не указано';
+
+  const isAdmin = currentUser && currentUser.role === 'admin';
+  const adminActions = document.getElementById('vehDetailAdminActions');
+  adminActions.classList.toggle('hidden', !isAdmin);
+
+  if (isAdmin) {
+    document.getElementById('vehDetailEditBtn').onclick = () => {
+      closeVehicleDetailModal();
+      openVehicleModal(v.id);
+    };
+    document.getElementById('vehDetailDeleteBtn').onclick = async () => {
+      await deleteVehicle(v.id);
+      closeVehicleDetailModal();
+    };
+  }
+
+  document.getElementById('vehicleDetailModal').classList.remove('hidden');
+}
+
+function closeVehicleDetailModal() {
+  document.getElementById('vehicleDetailModal').classList.add('hidden');
 }
 
 function openVehicleModal(id = null) {
@@ -457,12 +498,14 @@ function openVehicleModal(id = null) {
     document.getElementById('vehModel').value = v.model;
     document.getElementById('vehVin').value = v.vin;
     document.getElementById('vehPlate').value = v.plateNumber;
+    document.getElementById('vehFuelCard').value = v.fuelCard || '';
     document.getElementById('vehYear').value = v.year;
     document.getElementById('vehTanks').value = v.tanksCount;
     document.getElementById('vehFuel').value = v.fuelType;
   } else {
     document.getElementById('vehicleForm').reset();
     document.getElementById('vehId').value = '';
+    document.getElementById('vehFuelCard').value = '';
     document.getElementById('vehYear').value = 2025;
     document.getElementById('vehTanks').value = 1;
     document.getElementById('vehFuel').value = 'бензин';
@@ -483,6 +526,7 @@ document.getElementById('vehicleForm').addEventListener('submit', async function
     model: document.getElementById('vehModel').value.trim(),
     vin: document.getElementById('vehVin').value.trim().toUpperCase(),
     plate_number: document.getElementById('vehPlate').value.trim().toUpperCase(),
+    fuel_card: document.getElementById('vehFuelCard').value.trim(),
     year: Number(document.getElementById('vehYear').value) || 2025,
     tanks_count: Math.max(1, Math.min(10, Number(document.getElementById('vehTanks').value) || 1)),
     fuel_type: document.getElementById('vehFuel').value,
