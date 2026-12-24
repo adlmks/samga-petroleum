@@ -151,11 +151,14 @@ body {
   .modal-backdrop {
     align-items: flex-end;
     padding: 0.5rem;
+    overscroll-behavior: contain;
   }
 
   .modal-box {
     max-height: 92vh;
     border-radius: 1rem 1rem 0.75rem 0.75rem;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .inline-filter {

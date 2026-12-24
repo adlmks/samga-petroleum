@@ -442,8 +442,8 @@
 
   <!-- ==================== МОДАЛКА: КАРТОЧКА АВТОМОБИЛЯ ==================== -->
   <div id="vehicleDetailModal" class="modal-backdrop hidden" onclick="closeVehicleDetailModal()">
-    <div class="modal-box max-w-xl" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef] bg-[#f4f8fc]">
+    <div class="modal-box max-w-xl flex flex-col max-h-[85vh]" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef] bg-[#f4f8fc] shrink-0">
         <div>
           <span class="text-[11px] uppercase tracking-wider font-bold text-[#5b7694]">Карточка автомобиля</span>
           <h3 id="vehDetailTitle" class="text-lg font-bold text-[#1e334a]"></h3>
@@ -451,7 +451,7 @@
         <button onclick="closeVehicleDetailModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <div class="p-5 sm:p-6 space-y-4">
+      <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div class="rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
             <div class="text-xs text-[#5b7694]">Гос №</div>
@@ -506,13 +506,13 @@
 
   <!-- ==================== МОДАЛКА: АВТОМОБИЛЬ (ФОРМА) ==================== -->
   <div id="vehicleModal" class="modal-backdrop hidden">
-    <div class="modal-box max-w-xl">
-      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
+    <div class="modal-box max-w-xl flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef] shrink-0">
         <h3 id="vehicleModalTitle" class="text-lg font-bold text-[#1e334a]">Добавить автомобиль</h3>
         <button onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <form id="vehicleForm" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+      <form id="vehicleForm" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
         <input type="hidden" id="vehId" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
