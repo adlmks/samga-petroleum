@@ -31,7 +31,7 @@
       <form id="loginForm" class="p-8 space-y-5">
         <div>
           <label for="loginId" class="block text-sm font-semibold text-[#2c4966] mb-1.5">ID сотрудника / Логин</label>
-          <input id="loginId" type="text" required placeholder="Например: admin или SP-101"
+          <input id="loginId" type="text" required placeholder="Введите выданный ID"
             class="w-full px-4 py-2.5 rounded-xl border border-[#c7d7e8] bg-[#f9fcff] focus:bg-white focus:border-[#5b8ec2] focus:ring-2 focus:ring-[#5b8ec2]/20 outline-none transition text-sm" />
         </div>
 
@@ -47,7 +47,6 @@
           class="w-full py-2.5 px-4 bg-[#4f83b5] hover:bg-[#3f71a1] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
           Войти в систему
         </button>
-        
       </form>
     </div>
   </div>
@@ -72,6 +71,10 @@
             class="nav-tab active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
             Сотрудники
           </button>
+          <button id="tabVehicles" onclick="switchTab('vehicles')"
+            class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Автомобили
+          </button>
           <button id="tabUsers" onclick="switchTab('users')"
             class="nav-tab hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
             Доступы (ID)
@@ -95,7 +98,6 @@
 
       <!-- ===== ВКЛАДКА: МОНИТОРИНГ СОТРУДНИКОВ ===== -->
       <section id="monitoringSection" class="space-y-6">
-        <!-- KPI карточки -->
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Всего сотрудников</span>
@@ -119,15 +121,13 @@
           </div>
         </div>
 
-        <!-- Панель поиска, фильтров и действий (в стиле референса) -->
         <div class="bg-white rounded-[22px] border border-[#dce6f2] shadow-[0_6px_24px_-12px_rgba(39,76,115,0.14)] p-4 sm:p-5 space-y-3.5">
-          <!-- Верхний ряд -->
           <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
             <div class="relative flex-1">
               <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
               </svg>
-              <input id="searchInput" type="text" placeholder="Введите ФИО или номер телефона сотрудника..."
+              <input id="searchInput" type="text" placeholder="Введите ФИО, номер телефона или вагон..."
                 oninput="renderEmployees()"
                 class="w-full pl-11 pr-4 py-3 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] placeholder:text-[#8fa5bc] focus:border-[#5b8ec2] focus:ring-2 focus:ring-[#5b8ec2]/15 outline-none text-sm transition" />
             </div>
@@ -145,10 +145,8 @@
             </div>
           </div>
 
-          <!-- Разделитель -->
           <div class="border-t border-[#e8eff6]"></div>
 
-          <!-- Нижний ряд: компактные фильтры + переключатель вида + кнопка добавления -->
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#4a6582]">
               <select id="filterDivision" onchange="renderEmployees()" class="inline-filter">
@@ -193,7 +191,6 @@
           </div>
         </div>
 
-        <!-- Таблица сотрудников -->
         <div id="tableContainer" class="bg-white rounded-2xl shadow-sm border border-[#d8e3ef] overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -214,12 +211,83 @@
           </div>
         </div>
 
-        <!-- Карточки сотрудников -->
         <div id="cardsContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-        <!-- Пустое состояние -->
         <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-[#c7d7e8] p-12 text-center">
           <p class="text-[#5b7694] font-medium">Сотрудники по вашему запросу не найдены</p>
+        </div>
+      </section>
+
+      <!-- ===== ВКЛАДКА: АВТОМОБИЛИ ===== -->
+      <section id="vehiclesSection" class="hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-[#5b7694]">Всего авто</span>
+            <div id="vehKpiTotal" class="text-2xl font-extrabold text-[#1e334a] mt-1">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-[#5b7694]">Бензин</span>
+            <div id="vehKpiPetrol" class="text-2xl font-extrabold text-[#3b6998] mt-1">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-[#5b7694]">Дизель (д/т)</span>
+            <div id="vehKpiDiesel" class="text-2xl font-extrabold text-indigo-700 mt-1">0</div>
+          </div>
+          <div class="kpi-card">
+            <span class="text-xs font-medium text-[#5b7694]">Газ / бензин</span>
+            <div id="vehKpiGas" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-[22px] border border-[#dce6f2] shadow-[0_6px_24px_-12px_rgba(39,76,115,0.14)] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row flex-1 gap-3">
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              </svg>
+              <input id="vehicleSearchInput" type="text" placeholder="Поиск по марке, VIN или госномеру..."
+                oninput="renderVehicles()"
+                class="w-full pl-11 pr-4 py-2.5 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] placeholder:text-[#8fa5bc] focus:border-[#5b8ec2] focus:ring-2 focus:ring-[#5b8ec2]/15 outline-none text-sm transition" />
+            </div>
+
+            <select id="filterFuelType" onchange="renderVehicles()"
+              class="px-4 py-2.5 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] text-sm font-medium outline-none focus:border-[#5b8ec2] cursor-pointer">
+              <option value="ALL">Все виды топлива</option>
+              <option value="бензин">бензин</option>
+              <option value="д/т">д/т</option>
+              <option value="газ/бензин">газ/бензин</option>
+              <option value="газ">газ</option>
+            </select>
+          </div>
+
+          <button id="addVehicleBtn" onclick="openVehicleModal()"
+            class="hidden px-4 py-2.5 rounded-xl bg-[#4f83b5] hover:bg-[#3f71a1] text-white text-sm font-bold shadow-sm transition whitespace-nowrap cursor-pointer">
+            + Добавить авто
+          </button>
+        </div>
+
+        <div id="vehiclesTableContainer" class="bg-white rounded-2xl shadow-sm border border-[#d8e3ef] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#f4f8fc] border-b border-[#d8e3ef] text-xs uppercase tracking-wider text-[#5b7694]">
+                  <th class="py-3.5 px-4 font-semibold w-16">№</th>
+                  <th class="py-3.5 px-4 font-semibold">Марка а/мобиля</th>
+                  <th class="py-3.5 px-4 font-semibold">VIN</th>
+                  <th class="py-3.5 px-4 font-semibold">Гос №</th>
+                  <th class="py-3.5 px-4 font-semibold">Год выпуска</th>
+                  <th class="py-3.5 px-4 font-semibold">Кол-во баков</th>
+                  <th class="py-3.5 px-4 font-semibold">Вид топлива</th>
+                  <th id="vehicleActionsHeader" class="py-3.5 px-4 font-semibold text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="vehiclesTableBody" class="divide-y divide-[#ebf1f7] text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="vehiclesEmptyState" class="hidden bg-white rounded-2xl border border-dashed border-[#c7d7e8] p-12 text-center">
+          <p class="text-[#5b7694] font-medium">Автомобили по вашему запросу не найдены</p>
         </div>
       </section>
 
@@ -373,6 +441,68 @@
     </div>
   </div>
 
+  <!-- ==================== МОДАЛКА: АВТОМОБИЛЬ ==================== -->
+  <div id="vehicleModal" class="modal-backdrop hidden">
+    <div class="modal-box max-w-xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-[#d8e3ef]">
+        <h3 id="vehicleModalTitle" class="text-lg font-bold text-[#1e334a]">Добавить автомобиль</h3>
+        <button onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="vehicleForm" class="p-6 space-y-4">
+        <input type="hidden" id="vehId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="form-label">Марка а/мобиля</label>
+            <input id="vehModel" type="text" required placeholder="Например: HAVAL H5 или ГАЗ Газель (Фермер)" class="form-input" />
+          </div>
+
+          <div>
+            <label class="form-label">VIN</label>
+            <input id="vehVin" type="text" required placeholder="MXMFG6A83SK611267" class="form-input uppercase" />
+          </div>
+
+          <div>
+            <label class="form-label">Гос №</label>
+            <input id="vehPlate" type="text" required placeholder="389 BEC 13" class="form-input uppercase" />
+          </div>
+
+          <div>
+            <label class="form-label">Год выпуска</label>
+            <input id="vehYear" type="number" min="1950" max="2100" required value="2025" class="form-input" />
+          </div>
+
+          <div>
+            <label class="form-label">Кол-во баков</label>
+            <input id="vehTanks" type="number" min="1" max="10" required value="1" class="form-input" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="form-label">Вид топлива</label>
+            <select id="vehFuel" class="form-input">
+              <option value="бензин">бензин</option>
+              <option value="д/т">д/т</option>
+              <option value="газ/бензин">газ/бензин</option>
+              <option value="газ">газ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-4 border-t border-[#e8eff6]">
+          <button type="button" onclick="closeVehicleModal()"
+            class="px-4 py-2 rounded-xl border border-[#c7d7e8] text-sm font-semibold text-[#2c4966] hover:bg-[#f4f8fc] cursor-pointer">
+            Отмена
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#4f83b5] hover:bg-[#3f71a1] text-white text-sm font-bold shadow-sm cursor-pointer">
+            Сохранить
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== МОДАЛКА: ПОЛЬЗОВАТЕЛЬ ==================== -->
   <div id="userModal" class="modal-backdrop hidden">
     <div class="modal-box max-w-md">
@@ -439,6 +569,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
