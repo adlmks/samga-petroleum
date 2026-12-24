@@ -18,6 +18,15 @@ body {
   box-shadow: 0 1px 2px rgba(15, 38, 66, 0.12);
 }
 
+/* Скрытие скроллбара для горизонтальной навигации на телефонах */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* KPI карточки */
 .kpi-card {
   background-color: #ffffff;
@@ -128,6 +137,36 @@ body {
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+/* Адаптация под планшеты и телефоны */
+@media (max-width: 1024px) {
+  .kpi-card {
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0.5rem;
+  }
+
+  .modal-box {
+    max-height: 92vh;
+    border-radius: 1rem 1rem 0.75rem 0.75rem;
+  }
+
+  .inline-filter {
+    font-size: 0.8125rem;
+    padding: 0.25rem 1rem 0.25rem 0.25rem;
+  }
+
+  table th,
+  table td {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
   }
 }
 
