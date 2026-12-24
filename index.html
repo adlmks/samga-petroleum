@@ -15,10 +15,10 @@
   <!-- ==================== ЭКРАН АВТОРИЗАЦИИ ==================== -->
   <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#dceaf7] via-[#edf4fa] to-[#cfe2f3]">
     <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-[#d8e3ef] overflow-hidden">
-      <div class="bg-[#3b6998] px-8 py-7 text-white relative overflow-hidden">
+      <div class="bg-[#3b6998] px-6 sm:px-8 py-6 sm:py-7 text-white relative overflow-hidden">
         <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-200/25 rounded-full blur-2xl"></div>
         <div class="flex items-center gap-3 relative z-10">
-          <div class="w-11 h-11 rounded-xl bg-[#dbeafe] flex items-center justify-center text-[#17324d] font-extrabold text-xl shadow-sm">
+          <div class="hidden sm:flex w-11 h-11 rounded-xl bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-xl shadow-sm shrink-0">
             SP
           </div>
           <div>
@@ -28,7 +28,7 @@
         </div>
       </div>
 
-      <form id="loginForm" class="p-8 space-y-5">
+      <form id="loginForm" class="p-6 sm:p-8 space-y-5">
         <div>
           <label for="loginId" class="block text-sm font-semibold text-[#2c4966] mb-1.5">ID сотрудника / Логин</label>
           <input id="loginId" type="text" required placeholder="Введите выданный ID"
@@ -55,69 +55,69 @@
   <div id="appView" class="hidden min-h-screen flex flex-col">
     <!-- Шапка -->
     <header class="bg-[#3b6998] text-white sticky top-0 z-30 shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-[#dbeafe] flex items-center justify-center text-[#17324d] font-extrabold text-base">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[4rem] py-2 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="hidden sm:flex w-9 h-9 rounded-lg bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-base">
             SP
           </div>
           <div class="leading-tight">
-            <div class="font-bold text-sm sm:text-base tracking-tight">SAMGA PETROLEUM</div>
-            <div class="text-[11px] text-sky-100/85 hidden sm:block">Мониторинг полевых сотрудников</div>
+            <div class="font-bold text-sm sm:text-base tracking-tight whitespace-nowrap">SAMGA PETROLEUM</div>
+            <div class="text-[11px] text-sky-100/85 hidden md:block">Мониторинг полевых сотрудников</div>
           </div>
         </div>
 
-        <nav class="flex items-center gap-1 sm:gap-2">
+        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar max-w-full py-1 order-3 sm:order-none w-full sm:w-auto">
           <button id="tabMonitoring" onclick="switchTab('monitoring')"
-            class="nav-tab active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            class="nav-tab active px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
             Сотрудники
           </button>
           <button id="tabVehicles" onclick="switchTab('vehicles')"
-            class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            class="nav-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
             Автомобили
           </button>
           <button id="tabUsers" onclick="switchTab('users')"
-            class="nav-tab hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+            class="nav-tab hidden px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
             Доступы (ID)
           </button>
         </nav>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
           <div class="text-right hidden md:block leading-tight">
             <div id="currentUserName" class="text-sm font-semibold text-white"></div>
             <div id="currentUserRole" class="text-[11px] text-sky-200 font-medium"></div>
           </div>
           <button onclick="logout()"
-            class="px-3 py-1.5 rounded-lg bg-[#2c527a] hover:bg-rose-600 text-xs font-semibold transition cursor-pointer">
+            class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#2c527a] hover:bg-rose-600 text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
             Выйти
           </button>
         </div>
       </div>
     </header>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
 
       <!-- ===== ВКЛАДКА: МОНИТОРИНГ СОТРУДНИКОВ ===== -->
-      <section id="monitoringSection" class="space-y-6">
+      <section id="monitoringSection" class="space-y-5 sm:space-y-6">
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Всего сотрудников</span>
-            <div id="kpiTotal" class="text-2xl font-extrabold text-[#1e334a] mt-1">0</div>
+            <div id="kpiTotal" class="text-xl sm:text-2xl font-extrabold text-[#1e334a] mt-1">0</div>
           </div>
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">SAMGA</span>
-            <div id="kpiSamga" class="text-2xl font-extrabold text-[#3b6998] mt-1">0</div>
+            <div id="kpiSamga" class="text-xl sm:text-2xl font-extrabold text-[#3b6998] mt-1">0</div>
           </div>
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">AZIMUT</span>
-            <div id="kpiAzimut" class="text-2xl font-extrabold text-indigo-700 mt-1">0</div>
+            <div id="kpiAzimut" class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-1">0</div>
           </div>
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Полный комплект СИЗ</span>
-            <div id="kpiFullPpe" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+            <div id="kpiFullPpe" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">0</div>
           </div>
           <div class="kpi-card col-span-2 lg:col-span-1">
             <span class="text-xs font-medium text-[#5b7694]">Ср. дней в месяце</span>
-            <div id="kpiAvgDays" class="text-2xl font-extrabold text-[#27425d] mt-1">0</div>
+            <div id="kpiAvgDays" class="text-xl sm:text-2xl font-extrabold text-[#27425d] mt-1">0</div>
           </div>
         </div>
 
@@ -134,12 +134,12 @@
 
             <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
               <select id="filterWagonTop" onchange="syncWagonFilters('top')"
-                class="px-4 py-3 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] text-sm font-medium outline-none focus:border-[#5b8ec2] cursor-pointer min-w-[148px]">
+                class="w-full sm:w-auto sm:min-w-[148px] px-4 py-3 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] text-sm font-medium outline-none focus:border-[#5b8ec2] cursor-pointer">
                 <option value="ALL">Все вагоны</option>
               </select>
 
               <button type="button" onclick="resetFilters()"
-                class="px-4 py-3 rounded-2xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-sm font-medium whitespace-nowrap transition cursor-pointer">
+                class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-sm font-medium whitespace-nowrap transition cursor-pointer">
                 Показать всех
               </button>
             </div>
@@ -148,7 +148,7 @@
           <div class="border-t border-[#e8eff6]"></div>
 
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#4a6582]">
+            <div class="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-2 text-sm text-[#4a6582]">
               <select id="filterDivision" onchange="renderEmployees()" class="inline-filter">
                 <option value="ALL">Все подразделения</option>
                 <option value="SAMGA">SAMGA</option>
@@ -175,7 +175,7 @@
               </select>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
               <div class="flex rounded-xl border border-[#c8d8e8] overflow-hidden bg-[#f4f8fc]">
                 <button id="viewTableBtn" onclick="setViewMode('table')"
                   class="px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer">Таблица</button>
@@ -219,23 +219,23 @@
       </section>
 
       <!-- ===== ВКЛАДКА: АВТОМОБИЛИ ===== -->
-      <section id="vehiclesSection" class="hidden space-y-6">
+      <section id="vehiclesSection" class="hidden space-y-5 sm:space-y-6">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Всего авто</span>
-            <div id="vehKpiTotal" class="text-2xl font-extrabold text-[#1e334a] mt-1">0</div>
+            <div id="vehKpiTotal" class="text-xl sm:text-2xl font-extrabold text-[#1e334a] mt-1">0</div>
           </div>
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Бензин</span>
-            <div id="vehKpiPetrol" class="text-2xl font-extrabold text-[#3b6998] mt-1">0</div>
+            <div id="vehKpiPetrol" class="text-xl sm:text-2xl font-extrabold text-[#3b6998] mt-1">0</div>
           </div>
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Дизель (д/т)</span>
-            <div id="vehKpiDiesel" class="text-2xl font-extrabold text-indigo-700 mt-1">0</div>
+            <div id="vehKpiDiesel" class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-1">0</div>
           </div>
           <div class="kpi-card">
             <span class="text-xs font-medium text-[#5b7694]">Газ / бензин</span>
-            <div id="vehKpiGas" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+            <div id="vehKpiGas" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">0</div>
           </div>
         </div>
 
@@ -328,12 +328,12 @@
   <!-- ==================== МОДАЛКА: СОТРУДНИК ==================== -->
   <div id="employeeModal" class="modal-backdrop hidden">
     <div class="modal-box max-w-2xl">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-[#d8e3ef]">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
         <h3 id="employeeModalTitle" class="text-lg font-bold text-[#1e334a]">Добавить сотрудника</h3>
         <button onclick="closeEmployeeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <form id="employeeForm" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+      <form id="employeeForm" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
         <input type="hidden" id="empId" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -444,12 +444,12 @@
   <!-- ==================== МОДАЛКА: АВТОМОБИЛЬ ==================== -->
   <div id="vehicleModal" class="modal-backdrop hidden">
     <div class="modal-box max-w-xl">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-[#d8e3ef]">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
         <h3 id="vehicleModalTitle" class="text-lg font-bold text-[#1e334a]">Добавить автомобиль</h3>
         <button onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <form id="vehicleForm" class="p-6 space-y-4">
+      <form id="vehicleForm" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
         <input type="hidden" id="vehId" />
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -506,12 +506,12 @@
   <!-- ==================== МОДАЛКА: ПОЛЬЗОВАТЕЛЬ ==================== -->
   <div id="userModal" class="modal-backdrop hidden">
     <div class="modal-box max-w-md">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-[#d8e3ef]">
+      <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
         <h3 id="userModalTitle" class="text-lg font-bold text-[#1e334a]">Выдать доступ</h3>
         <button onclick="closeUserModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
-      <form id="userForm" class="p-6 space-y-4">
+      <form id="userForm" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
         <input type="hidden" id="editUserOriginalId" />
 
         <div>
@@ -569,6 +569,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
