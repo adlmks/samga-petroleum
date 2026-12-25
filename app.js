@@ -148,7 +148,7 @@ function initApp() {
 
   const isAdmin = currentUser.role === 'admin';
   document.getElementById('currentUserName').textContent = currentUser.name;
-  document.getElementById('currentUserRole').textContent = isAdmin ? 'Администратор' : 'Наблюдатель';
+  document.getElementById('currentUserRole').textContent = isAdmin ? 'Главный Администратор' : 'Наблюдатель';
 
   document.getElementById('tabUsers').classList.toggle('hidden', !isAdmin);
   document.getElementById('addEmployeeBtn').classList.toggle('hidden', !isAdmin);
@@ -737,7 +737,7 @@ function renderUsers() {
       <td class="py-3 px-4 text-[#27425d]">${escapeHtml(u.name)}</td>
       <td class="py-3 px-4">
         <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${u.role === 'admin' ? 'bg-sky-100 text-sky-900 border border-sky-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
-          ${u.role === 'admin' ? 'Администратор' : 'Наблюдатель'}
+          ${u.role === 'admin' ? 'Главный Администратор' : 'Наблюдатель'}
         </span>
       </td>
       <td class="py-3 px-4 text-right whitespace-nowrap">
