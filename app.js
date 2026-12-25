@@ -3,14 +3,14 @@ const SUPABASE_ANON_KEY = 'sb_publishable_BbudDq25XylcsTIVm1UdcQ_Bq0rr9gt';
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const SESSION_KEY = 'samga_session_v1';
+const VIEW_MODE_KEY = 'samga_view_mode_v1';
 
 let users = [];
 let employees = [];
 let vehicles = [];
 let currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
 let activeTab = 'monitoring';
-let viewMode = 'table';
-let selectedPhotoFile = null;
+let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'cards' ? 'cards' : 'table';
 
 function escapeHtml(str) {
   return String(str || '')
@@ -178,8 +178,10 @@ function switchTab(tab) {
 }
 
 function setViewMode(mode) {
-  viewMode = mode;
-  const isTable = mode === 'table';
+  viewMode = mode === 'cards' ? 'cards' : 'table';
+  localStorage.setItem(VIEW_MODE_KEY, viewMode);
+
+  const isTable = viewMode === 'table';
   document.getElementById('viewTableBtn').className = isTable
     ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
     : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
@@ -602,6 +604,7 @@ function openEmployeeModal(id = null) {
   } else {
     document.getElementById('employeeForm').reset();
     document.getElementById('empId').value = '';
+    document.getElementById('empGroup').value = '';
     document.getElementById('empWagon').value = '';
     document.getElementById('empUniformSize').value = '';
     document.getElementById('empBootsSize').value = '';
@@ -635,6 +638,12 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
   const idVal = document.getElementById('empId').value;
   const name = document.getElementById('empName').value.trim();
   const division = document.getElementById('empDivision').value;
+  const empGroup = document.getElementById('empGroup').value;
+
+  if (!empGroup) {
+    alert('Выберите группу сотрудника.');
+    return;
+  }
 
   const uniform = document.getElementById('empUniform').checked;
   const boots = document.getElementById('empBoots').checked;
@@ -664,7 +673,7 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
     phone: document.getElementById('empPhone').value.trim(),
     arrival_date: document.getElementById('empArrival').value,
     division,
-    emp_group: document.getElementById('empGroup').value,
+    emp_group: empGroup,
     wagon_number: document.getElementById('empWagon').value.trim(),
     days_worked: Math.max(0, Math.min(31, Number(document.getElementById('empDaysWorked').value) || 0)),
     uniform,
@@ -820,6 +829,42 @@ async function deleteUser(id) {
 async function startApp() {
   await loadData();
   initApp();
+}
+
+// Автоформатирование номера телефона: +7 (701) 000 00 00
+function formatKzPhone(value) {
+  let digits = value.replace(/\D/g, '');
+  if (!digits) return '';
+
+  // Если начали с 8 или 7 — считаем это кодом страны
+  if (digits.startsWith('8') || digits.startsWith('7')) {
+    digits = digits.slice(1);
+  }
+  digits = digits.slice(0, 10);
+
+  let result = '+7';
+  if (digits.length > 0) result += ' (' + digits.slice(0, 3);
+  if (digits.length >= 3) result += ')';
+  if (digits.length > 3) result += ' ' + digits.slice(3, 6);
+  if (digits.length > 6) result += ' ' + digits.slice(6, 8);
+  if (digits.length > 8) result += ' ' + digits.slice(8, 10);
+
+  return result;
+}
+
+const empPhoneInput = document.getElementById('empPhone');
+if (empPhoneInput) {
+  empPhoneInput.addEventListener('input', function () {
+    this.value = formatKzPhone(this.value);
+  });
+
+  empPhoneInput.addEventListener('focus', function () {
+    if (!this.value) this.value = '+7 (';
+  });
+
+  empPhoneInput.addEventListener('blur', function () {
+    if (this.value === '+7 (' || this.value === '+7') this.value = '';
+  });
 }
 
 startApp();

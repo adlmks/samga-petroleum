@@ -343,7 +343,7 @@
 
           <div>
             <label class="form-label">Номер телефона</label>
-            <input id="empPhone" type="text" required placeholder="+7 (701) 000-00-00" class="form-input" />
+            <input id="empPhone" type="tel" required placeholder="+7 (701) 000 00 00" maxlength="18" class="form-input" />
           </div>
 
           <div>
@@ -361,7 +361,8 @@
 
           <div>
             <label class="form-label">Группа</label>
-            <select id="empGroup" class="form-input">
+            <select id="empGroup" required class="form-input">
+              <option value="" disabled selected>Выберите группу...</option>
               <option value="Административный персонал">Административный персонал</option>
               <option value="Персонал лагеря">Персонал лагеря</option>
               <option value="Водители">Водители</option>
