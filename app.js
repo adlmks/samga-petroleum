@@ -197,6 +197,9 @@ function populateWagonFilters() {
   const botSel = document.getElementById('filterWagonBottom');
   if (!topSel || !botSel) return;
 
+  topSel.className =
+  'wagon-pill-select w-full sm:w-auto sm:min-w-[148px] pl-4 pr-9 py-3 rounded-2xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-sm font-medium outline-none focus:ring-2 focus:ring-[#5b8ec2]/20 whitespace-nowrap transition cursor-pointer';
+
   const currentVal = topSel.value || 'ALL';
   const wagons = [...new Set(
     employees.map(e => (e.wagonNumber || '').trim()).filter(Boolean)
