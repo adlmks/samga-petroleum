@@ -148,6 +148,28 @@ body {
   }
 }
 
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes pinSuccessPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.pin-shake {
+  animation: pinShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.pin-success {
+  animation: pinSuccessPulse 0.38s ease-out;
+}
+
 /* Адаптация под планшеты и телефоны */
 @media (max-width: 1024px) {
   .kpi-card {

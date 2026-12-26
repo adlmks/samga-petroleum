@@ -4,6 +4,13 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const SESSION_KEY = 'samga_session_v1';
 const VIEW_MODE_KEY = 'samga_view_mode_v1';
+const DELETE_PIN = '2006';
+
+const ROLE_LABELS = {
+  head_admin: 'Главный Администратор',
+  admin: 'Администратор',
+  viewer: 'Наблюдатель'
+};
 
 let users = [];
 let employees = [];
@@ -11,6 +18,42 @@ let vehicles = [];
 let currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
 let activeTab = 'monitoring';
 let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'cards' ? 'cards' : 'table';
+let selectedPhotoFile = null;
+let pinModalResolver = null;
+let realtimeChannel = null;
+
+function normalizeRole(role) {
+  const clean = String(role || '').trim().toLowerCase();
+  if (clean === 'head_admin' || clean === 'super_admin' || clean === 'главный администратор') {
+    return 'head_admin';
+  }
+  if (clean === 'admin' || clean === 'администратор') {
+    return 'admin';
+  }
+  return 'viewer';
+}
+
+function getRoleLabel(role) {
+  return ROLE_LABELS[normalizeRole(role)];
+}
+
+function canEditData() {
+  const role = normalizeRole(currentUser?.role);
+  return role === 'head_admin' || role === 'admin';
+}
+
+function canManageUsers() {
+  return normalizeRole(currentUser?.role) === 'head_admin';
+}
+
+function canViewVehicles() {
+  return true;
+}
+
+function renderStats() {
+  updateKpi();
+  updateVehicleKpi();
+}
 
 function escapeHtml(str) {
   return String(str || '')
@@ -33,13 +76,13 @@ function createIdPlaceholder(name, division) {
       <rect width="320" height="200" rx="14" fill="#f1f5f9"/>
       <rect width="320" height="44" rx="14" fill="#35628e"/>
       <rect y="30" width="320" height="14" fill="#35628e"/>
-      <text x="16" y="28" fill="${color}" font-family="Arial, sans-serif" font-size="14" font-weight="bold">УДОСТОВЕРЕНИЕ • ${division}</text>
+      <text x="16" y="28" fill="${color}" font-family="Arial, sans-serif" font-size="14" font-weight="bold">УДОСТОВЕРЕНИЕ • ${escapeHtml(division)}</text>
       <circle cx="56" cy="112" r="28" fill="#cbd5e1"/>
-      <text x="56" y="119" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${initials}</text>
+      <text x="56" y="119" text-anchor="middle" fill="#334155" font-family="Arial, sans-serif" font-size="18" font-weight="bold">${escapeHtml(initials)}</text>
       <rect x="100" y="92" width="180" height="12" rx="6" fill="#cbd5e1"/>
       <rect x="100" y="114" width="140" height="10" rx="5" fill="#e2e8f0"/>
       <rect x="100" y="134" width="110" height="10" rx="5" fill="#e2e8f0"/>
-      <text x="16" y="182" fill="#64748b" font-family="Arial, sans-serif" font-size="11">${name}</text>
+      <text x="16" y="182" fill="#64748b" font-family="Arial, sans-serif" font-size="11">${escapeHtml(name)}</text>
     </svg>
   `;
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
@@ -132,9 +175,15 @@ function logout() {
 
 // ==================== ИНИЦИАЛИЗАЦИЯ ====================
 function initApp() {
-  if (currentUser && !users.some(u => u.id === currentUser.id)) {
-    currentUser = null;
-    localStorage.removeItem(SESSION_KEY);
+  if (currentUser) {
+    const fresh = users.find(u => u.id === currentUser.id);
+    if (fresh) {
+      currentUser = fresh;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+    } else if (users.length > 0) {
+      currentUser = null;
+      localStorage.removeItem(SESSION_KEY);
+    }
   }
 
   if (!currentUser) {
@@ -146,24 +195,27 @@ function initApp() {
   document.getElementById('loginView').classList.add('hidden');
   document.getElementById('appView').classList.remove('hidden');
 
-  const isAdmin = currentUser.role === 'admin';
+  const canManage = canManageUsers();
+  const canEdit = canEditData();
+
   document.getElementById('currentUserName').textContent = currentUser.name;
-  document.getElementById('currentUserRole').textContent = isAdmin ? 'Главный Администратор' : 'Наблюдатель';
+  document.getElementById('currentUserRole').textContent = getRoleLabel(currentUser.role);
 
-  document.getElementById('tabUsers').classList.toggle('hidden', !isAdmin);
-  document.getElementById('addEmployeeBtn').classList.toggle('hidden', !isAdmin);
-  document.getElementById('actionsHeader').classList.toggle('hidden', !isAdmin);
-  document.getElementById('addVehicleBtn').classList.toggle('hidden', !isAdmin);
-  document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !isAdmin);
+  document.getElementById('tabUsers').classList.toggle('hidden', !canManage);
+  document.getElementById('addEmployeeBtn').classList.toggle('hidden', !canEdit);
+  document.getElementById('actionsHeader').classList.toggle('hidden', !canEdit);
+  document.getElementById('addVehicleBtn').classList.toggle('hidden', !canEdit);
+  document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !canEdit);
 
-  switchTab(activeTab === 'users' && !isAdmin ? 'monitoring' : activeTab);
+  switchTab(activeTab === 'users' && !canManage ? 'monitoring' : activeTab);
   setViewMode(viewMode);
   renderVehicles();
-  if (isAdmin) renderUsers();
+  if (canManage) renderUsers();
+  subscribeRealtime();
 }
 
 function switchTab(tab) {
-  if (tab === 'users' && (!currentUser || currentUser.role !== 'admin')) {
+  if (tab === 'users' && !canManageUsers()) {
     tab = 'monitoring';
   }
   activeTab = tab;
@@ -198,7 +250,7 @@ function populateWagonFilters() {
   if (!topSel || !botSel) return;
 
   topSel.className =
-  'wagon-pill-select w-full sm:w-auto sm:min-w-[148px] pl-4 pr-9 py-3 rounded-2xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-sm font-medium outline-none focus:ring-2 focus:ring-[#5b8ec2]/20 whitespace-nowrap transition cursor-pointer';
+    'wagon-pill-select w-full sm:w-auto sm:min-w-[148px] pl-4 pr-9 py-3 rounded-2xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-sm font-medium outline-none focus:ring-2 focus:ring-[#5b8ec2]/20 whitespace-nowrap transition cursor-pointer';
 
   const currentVal = topSel.value || 'ALL';
   const wagons = [...new Set(
@@ -285,7 +337,7 @@ function renderEmployees() {
   populateWagonFilters();
   updateKpi();
   const list = getFilteredEmployees();
-  const isAdmin = currentUser && currentUser.role === 'admin';
+  const canEdit = canEditData();
 
   document.getElementById('emptyState').classList.toggle('hidden', list.length > 0);
   document.getElementById('tableContainer').classList.toggle('hidden', list.length === 0 || viewMode !== 'table');
@@ -318,9 +370,9 @@ function renderEmployees() {
         <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.arrivalDate)}</td>
         <td class="py-3 px-4">
           <div class="flex items-center gap-2">
-            ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
+            ${canEdit ? `<button onclick="changeDays('${emp.id}', -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
             <span class="font-bold text-[#1e334a] min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
-            ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+            ${canEdit ? `<button onclick="changeDays('${emp.id}', 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
           </div>
         </td>
         <td class="py-3 px-4">
@@ -330,10 +382,10 @@ function renderEmployees() {
             ${ppeBadge('Шапка', emp.hat)}
           </div>
         </td>
-        ${isAdmin ? `
+        ${canEdit ? `
         <td class="py-3 px-4 text-right whitespace-nowrap">
-          <button onclick="openEmployeeModal(${emp.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-          <button onclick="deleteEmployee(${emp.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
+          <button onclick="openEmployeeModal('${emp.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+          <button onclick="deleteEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
         </td>` : ''}
       </tr>
     `;
@@ -362,9 +414,9 @@ function renderEmployees() {
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold">Отработано в месяце:</span>
             <div class="flex items-center gap-1.5">
-              ${isAdmin ? `<button onclick="changeDays(${emp.id}, -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
+              ${canEdit ? `<button onclick="changeDays('${emp.id}', -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
               <span class="font-bold text-[#1e334a]">${emp.daysWorked} дн.</span>
-              ${isAdmin ? `<button onclick="changeDays(${emp.id}, 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+              ${canEdit ? `<button onclick="changeDays('${emp.id}', 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
             </div>
           </div>
         </div>
@@ -373,10 +425,10 @@ function renderEmployees() {
           ${ppeBadge('Обувь', emp.boots, emp.bootsSize)}
           ${ppeBadge('Шапка', emp.hat)}
         </div>
-        ${isAdmin ? `
+        ${canEdit ? `
         <div class="flex gap-2 pt-2 border-t border-[#ebf1f7]">
-          <button onclick="openEmployeeModal(${emp.id})" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
-          <button onclick="deleteEmployee(${emp.id})" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
+          <button onclick="openEmployeeModal('${emp.id}')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
+          <button onclick="deleteEmployee('${emp.id}')" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
         </div>` : ''}
       </div>
     `;
@@ -384,13 +436,14 @@ function renderEmployees() {
 }
 
 async function changeDays(id, delta) {
-  const emp = employees.find(e => e.id === id);
+  if (!canEditData()) return;
+  const emp = employees.find(e => String(e.id) === String(id));
   if (!emp) return;
   const nextDays = Math.max(0, Math.min(31, Number(emp.daysWorked) + delta));
   const { error } = await db
     .from('employees')
     .update({ days_worked: nextDays, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', emp.id);
   if (error) {
     alert('Ошибка сохранения дней: ' + error.message);
     return;
@@ -426,7 +479,7 @@ function getFilteredVehicles() {
 function renderVehicles() {
   updateVehicleKpi();
   const list = getFilteredVehicles();
-  const isAdmin = currentUser && currentUser.role === 'admin';
+  const canEdit = canEditData();
 
   document.getElementById('vehiclesEmptyState').classList.toggle('hidden', list.length > 0);
   document.getElementById('vehiclesTableContainer').classList.toggle('hidden', list.length === 0);
@@ -438,7 +491,7 @@ function renderVehicles() {
       : `<span class="text-xs text-[#8fa5bc]">Не привязана</span>`;
 
     return `
-      <tr onclick="openVehicleDetailModal(${v.id})" class="hover:bg-sky-50/60 transition cursor-pointer">
+      <tr onclick="openVehicleDetailModal('${v.id}')" class="hover:bg-sky-50/60 transition cursor-pointer">
         <td class="py-3 px-4 text-[#5b7694] font-semibold">${idx + 1}</td>
         <td class="py-3 px-4 font-semibold text-[#1e334a]">${escapeHtml(v.model)}</td>
         <td class="py-3 px-4 font-mono text-xs text-[#4a6582] whitespace-nowrap">${escapeHtml(v.vin)}</td>
@@ -449,10 +502,10 @@ function renderVehicles() {
         <td class="py-3 px-4 whitespace-nowrap">
           <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200">${escapeHtml(v.fuelType)}</span>
         </td>
-        ${isAdmin ? `
+        ${canEdit ? `
         <td class="py-3 px-4 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-          <button onclick="openVehicleModal(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-          <button onclick="deleteVehicle(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
+          <button onclick="openVehicleModal('${v.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+          <button onclick="deleteVehicle('${v.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
         </td>` : ''}
       </tr>
     `;
@@ -460,7 +513,7 @@ function renderVehicles() {
 }
 
 function openVehicleDetailModal(id) {
-  const v = vehicles.find(x => x.id === id);
+  const v = vehicles.find(x => String(x.id) === String(id));
   if (!v) return;
 
   document.getElementById('vehDetailTitle').textContent = v.model;
@@ -471,18 +524,18 @@ function openVehicleDetailModal(id) {
   document.getElementById('vehDetailYear').textContent = v.year ? String(v.year) : 'Не указан';
   document.getElementById('vehDetailTanks').textContent = v.tanksCount ? `${v.tanksCount} шт.` : 'Не указано';
 
-  const isAdmin = currentUser && currentUser.role === 'admin';
+  const canEdit = canEditData();
   const adminActions = document.getElementById('vehDetailAdminActions');
-  adminActions.classList.toggle('hidden', !isAdmin);
+  adminActions.classList.toggle('hidden', !canEdit);
 
-  if (isAdmin) {
+  if (canEdit) {
     document.getElementById('vehDetailEditBtn').onclick = () => {
       closeVehicleDetailModal();
       openVehicleModal(v.id);
     };
     document.getElementById('vehDetailDeleteBtn').onclick = async () => {
-      await deleteVehicle(v.id);
-      closeVehicleDetailModal();
+      const deleted = await deleteVehicle(v.id);
+      if (deleted) closeVehicleDetailModal();
     };
   }
 
@@ -494,18 +547,20 @@ function closeVehicleDetailModal() {
 }
 
 function openVehicleModal(id = null) {
-  const isEdit = id !== null;
+  if (!canEditData()) return;
+  const isEdit = id !== null && id !== '';
   document.getElementById('vehicleModalTitle').textContent = isEdit ? 'Редактировать автомобиль' : 'Добавить автомобиль';
 
   if (isEdit) {
-    const v = vehicles.find(x => x.id === id);
+    const v = vehicles.find(x => String(x.id) === String(id));
+    if (!v) return;
     document.getElementById('vehId').value = v.id;
     document.getElementById('vehModel').value = v.model;
     document.getElementById('vehVin').value = v.vin;
     document.getElementById('vehPlate').value = v.plateNumber;
     document.getElementById('vehFuelCard').value = formatFuelCard(v.fuelCard);
-    document.getElementById('vehYear').value = v.year;
-    document.getElementById('vehTanks').value = v.tanksCount;
+    document.getElementById('vehYear').value = v.year ?? 2025;
+    document.getElementById('vehTanks').value = v.tanksCount ?? 1;
     document.getElementById('vehFuel').value = v.fuelType;
   } else {
     document.getElementById('vehicleForm').reset();
@@ -539,7 +594,9 @@ document.getElementById('vehicleForm').addEventListener('submit', async function
     vin: document.getElementById('vehVin').value.trim().toUpperCase(),
     plate_number: document.getElementById('vehPlate').value.trim().toUpperCase(),
     fuel_type: document.getElementById('vehFuel').value,
-    fuel_card: fuelCardFormatted
+    fuel_card: fuelCardFormatted,
+    year: Math.max(1950, Math.min(2100, Number(document.getElementById('vehYear').value) || 2025)),
+    tanks_count: Math.max(1, Math.min(10, Number(document.getElementById('vehTanks').value) || 1))
   };
 
   const { error } = idVal
@@ -554,14 +611,25 @@ document.getElementById('vehicleForm').addEventListener('submit', async function
 });
 
 async function deleteVehicle(id) {
-  if (!confirm('Удалить этот автомобиль из базы?')) return;
-  const { error } = await db.from('vehicles').delete().eq('id', id);
-  if (error) {
-    alert('Ошибка удаления автомобиля: ' + error.message);
-    return;
-  }
-  await loadData();
+  if (!canEditData()) return false;
+  const v = vehicles.find(item => String(item.id) === String(id));
+  if (!v) return false;
+  if (!(await confirmDeleteWithPin(`автомобиль «${v.model}» (${v.plateNumber})`))) return false;
+
+  const prevVehicles = [...vehicles];
+  vehicles = vehicles.filter(item => String(item.id) !== String(id));
+  renderStats();
   renderVehicles();
+
+  const { error } = await db.from('vehicles').delete().eq('id', v.id);
+  if (error) {
+    vehicles = prevVehicles;
+    renderStats();
+    renderVehicles();
+    alert('Ошибка удаления: ' + error.message);
+    return false;
+  }
+  return true;
 }
 
 // ==================== МОДАЛКА СОТРУДНИКА ====================
@@ -581,13 +649,15 @@ function togglePpeSizeField(type, keepValue = false) {
 }
 
 function openEmployeeModal(id = null) {
-  const isEdit = id !== null;
+  if (!canEditData()) return;
+  const isEdit = id !== null && id !== '';
   selectedPhotoFile = null;
   document.getElementById('employeeModalTitle').textContent = isEdit ? 'Редактировать сотрудника' : 'Добавить сотрудника';
   document.getElementById('empPhotoFile').value = '';
 
   if (isEdit) {
-    const emp = employees.find(e => e.id === id);
+    const emp = employees.find(e => String(e.id) === String(id));
+    if (!emp) return;
     document.getElementById('empId').value = emp.id;
     document.getElementById('empName').value = emp.name;
     document.getElementById('empPhone').value = emp.phone;
@@ -638,6 +708,7 @@ function handlePhotoUpload(e) {
 
 document.getElementById('employeeForm').addEventListener('submit', async function (e) {
   e.preventDefault();
+  if (!canEditData()) return;
   const idVal = document.getElementById('empId').value;
   const name = document.getElementById('empName').value.trim();
   const division = document.getElementById('empDivision').value;
@@ -698,20 +769,32 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
     return;
   }
 
+  selectedPhotoFile = null;
   closeEmployeeModal();
   await loadData();
   renderEmployees();
 });
 
 async function deleteEmployee(id) {
-  if (!confirm('Удалить этого сотрудника из системы?')) return;
-  const { error } = await db.from('employees').delete().eq('id', id);
-  if (error) {
-    alert('Ошибка удаления: ' + error.message);
-    return;
-  }
-  await loadData();
+  if (!canEditData()) return;
+  const emp = employees.find(e => String(e.id) === String(id));
+  if (!emp) return;
+  if (!(await confirmDeleteWithPin(`сотрудника «${emp.name}»`))) return;
+
+  const prevEmployees = [...employees];
+  employees = employees.filter(e => String(e.id) !== String(id));
+  renderStats();
+  populateWagonFilters();
   renderEmployees();
+
+  const { error } = await db.from('employees').delete().eq('id', emp.id);
+  if (error) {
+    employees = prevEmployees;
+    renderStats();
+    populateWagonFilters();
+    renderEmployees();
+    alert('Ошибка удаления: ' + error.message);
+  }
 }
 
 // ==================== ПРОСМОТР ФОТО ====================
@@ -729,37 +812,48 @@ function closePhotoModal() {
 
 // ==================== УПРАВЛЕНИЕ ДОСТУПАМИ ====================
 function renderUsers() {
+  if (!canManageUsers()) return;
   const tbody = document.getElementById('usersTableBody');
-  tbody.innerHTML = users.map(u => `
-    <tr class="hover:bg-sky-50/40 transition">
-      <td class="py-3 px-4 font-bold text-[#1e334a]">${escapeHtml(u.id)}</td>
-      <td class="py-3 px-4 font-mono text-[#4a6582]">${escapeHtml(u.password)}</td>
-      <td class="py-3 px-4 text-[#27425d]">${escapeHtml(u.name)}</td>
-      <td class="py-3 px-4">
-        <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${u.role === 'admin' ? 'bg-sky-100 text-sky-900 border border-sky-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
-          ${u.role === 'admin' ? 'Главный Администратор' : 'Наблюдатель'}
-        </span>
-      </td>
-      <td class="py-3 px-4 text-right whitespace-nowrap">
-        <button onclick="openUserModal('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-        ${u.id !== currentUser.id ? `<button onclick="deleteUser('${escapeHtml(u.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>` : ''}
-      </td>
-    </tr>
-  `).join('');
+  tbody.innerHTML = users.map(u => {
+    const role = normalizeRole(u.role);
+    const isSelf = u.id === currentUser.id;
+    const badgeClass =
+      role === 'head_admin'
+        ? 'bg-sky-100 text-sky-900 border border-sky-200'
+        : role === 'admin'
+          ? 'bg-indigo-50 text-indigo-800 border border-indigo-200'
+          : 'bg-slate-100 text-slate-700 border border-slate-200';
+
+    return `
+      <tr class="hover:bg-sky-50/40 transition">
+        <td class="py-3.5 px-4 font-mono font-bold text-[#1e334a]">${escapeHtml(u.id)}</td>
+        <td class="py-3.5 px-4 font-mono text-xs text-[#5b7694]">${escapeHtml(u.password)}</td>
+        <td class="py-3.5 px-4 font-semibold text-[#1e334a]">${escapeHtml(u.name)}</td>
+        <td class="py-3.5 px-4"><span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold ${badgeClass}">${escapeHtml(getRoleLabel(role))}</span></td>
+        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+          <button onclick="openUserModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#dfeaf5] text-[#1e334a] mr-1 cursor-pointer">Изм.</button>
+          ${isSelf ? '' : `<button onclick="deleteUser('${u.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer">Уд.</button>`}
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function openUserModal(originalId = null) {
+  if (!canManageUsers()) return;
   document.getElementById('userModalTitle').textContent = originalId ? 'Редактировать доступ' : 'Выдать новый доступ';
   document.getElementById('editUserOriginalId').value = originalId || '';
 
   if (originalId) {
     const u = users.find(x => x.id === originalId);
+    if (!u) return;
     document.getElementById('userIdInput').value = u.id;
     document.getElementById('userPassInput').value = u.password;
     document.getElementById('userNameInput').value = u.name;
-    document.getElementById('userRoleInput').value = u.role;
+    document.getElementById('userRoleInput').value = normalizeRole(u.role);
   } else {
     document.getElementById('userForm').reset();
+    document.getElementById('userRoleInput').value = 'viewer';
   }
 
   document.getElementById('userModal').classList.remove('hidden');
@@ -783,12 +877,13 @@ function generateRandomPassword() {
 
 document.getElementById('userForm').addEventListener('submit', async function (e) {
   e.preventDefault();
+  if (!canManageUsers()) return;
   const originalId = document.getElementById('editUserOriginalId').value;
   const newUser = {
     id: document.getElementById('userIdInput').value.trim(),
     password: document.getElementById('userPassInput').value.trim(),
     name: document.getElementById('userNameInput').value.trim(),
-    role: document.getElementById('userRoleInput').value
+    role: normalizeRole(document.getElementById('userRoleInput').value)
   };
 
   if (originalId) {
@@ -819,6 +914,11 @@ document.getElementById('userForm').addEventListener('submit', async function (e
 });
 
 async function deleteUser(id) {
+  if (!canManageUsers()) return;
+  if (id === currentUser.id) {
+    alert('Нельзя удалить собственный аккаунт.');
+    return;
+  }
   if (!confirm(`Удалить доступ для ID "${id}"?`)) return;
   const { error } = await db.from('app_users').delete().eq('id', id);
   if (error) {
@@ -839,7 +939,6 @@ function formatKzPhone(value) {
   let digits = value.replace(/\D/g, '');
   if (!digits) return '';
 
-  // Если начали с 8 или 7 — считаем это кодом страны
   if (digits.startsWith('8') || digits.startsWith('7')) {
     digits = digits.slice(1);
   }
@@ -886,6 +985,204 @@ if (vehFuelCardInput) {
     const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
     this.value = formatFuelCard(text);
   });
+}
+
+// ==================== PIN-МОДАЛКА ====================
+function getPinInputs() {
+  return [...document.querySelectorAll('#pinInputsWrap .pin-digit')];
+}
+
+function setPinError(visible, message = 'Неверный PIN-код. Попробуйте ещё раз.') {
+  const errEl = document.getElementById('pinError');
+  const inputs = getPinInputs();
+  if (!errEl) return;
+  errEl.textContent = message;
+  errEl.classList.toggle('hidden', !visible);
+  inputs.forEach(input => {
+    input.classList.toggle('border-rose-400', visible);
+    input.classList.toggle('bg-rose-50/50', visible);
+  });
+}
+
+function triggerPinAnimation(className) {
+  const card = document.getElementById('pinCard');
+  if (!card) return;
+  card.classList.remove('pin-shake', 'pin-success');
+  void card.offsetWidth;
+  card.classList.add(className);
+}
+
+function setPinSuccessState(active) {
+  const inputs = getPinInputs();
+  inputs.forEach(input => {
+    input.classList.toggle('border-emerald-500', active);
+    input.classList.toggle('bg-emerald-50/70', active);
+    input.classList.toggle('text-emerald-800', active);
+  });
+}
+
+function requestPinModal(targetLabel, expectedPin = DELETE_PIN) {
+  return new Promise(resolve => {
+    if (pinModalResolver) {
+      pinModalResolver(false);
+    }
+
+    let settled = false;
+    let isChecking = false;
+
+    const modal = document.getElementById('pinModal');
+    const targetEl = document.getElementById('pinModalTarget');
+    const form = document.getElementById('pinForm');
+    const inputs = getPinInputs();
+
+    const cleanup = (result) => {
+      if (settled) return;
+      settled = true;
+      pinModalResolver = null;
+      form.removeEventListener('submit', onSubmit);
+      inputs.forEach(input => {
+        input.removeEventListener('input', input._pinInputHandler);
+        input.removeEventListener('keydown', input._pinKeyHandler);
+        input.removeEventListener('paste', input._pinPasteHandler);
+        delete input._pinInputHandler;
+        delete input._pinKeyHandler;
+        delete input._pinPasteHandler;
+      });
+      setPinSuccessState(false);
+      setPinError(false);
+      modal.classList.add('hidden');
+      resolve(result);
+    };
+
+    pinModalResolver = (val) => cleanup(Boolean(val));
+
+    const submitCode = async (code) => {
+      if (isChecking || settled) return;
+      if (code.length < inputs.length) {
+        setPinError(true, 'Введите все 4 цифры PIN-кода.');
+        triggerPinAnimation('pin-shake');
+        return;
+      }
+
+      if (code !== expectedPin) {
+        isChecking = true;
+        setPinError(true, 'Неверный PIN-код. Попробуйте ещё раз.');
+        triggerPinAnimation('pin-shake');
+        inputs.forEach(el => { el.value = ''; });
+        requestAnimationFrame(() => {
+          inputs[0]?.focus();
+          isChecking = false;
+        });
+        return;
+      }
+
+      isChecking = true;
+      setPinError(false);
+      setPinSuccessState(true);
+      triggerPinAnimation('pin-success');
+      await new Promise(r => setTimeout(r, 340));
+      cleanup(true);
+    };
+
+    function onSubmit(e) {
+      e.preventDefault();
+      const code = inputs.map(el => el.value).join('');
+      submitCode(code);
+    }
+
+    inputs.forEach((input, idx) => {
+      input._pinInputHandler = () => {
+        input.value = input.value.replace(/\D/g, '').slice(0, 1);
+        setPinError(false);
+        if (input.value && idx < inputs.length - 1) {
+          inputs[idx + 1].focus();
+        }
+        const code = inputs.map(el => el.value).join('');
+        if (code.length === inputs.length) {
+          submitCode(code);
+        }
+      };
+
+      input._pinKeyHandler = (e) => {
+        if (e.key === 'Backspace' && !input.value && idx > 0) {
+          inputs[idx - 1].focus();
+        } else if (e.key === 'Escape') {
+          cleanup(false);
+        }
+      };
+
+      input._pinPasteHandler = (e) => {
+        e.preventDefault();
+        const digits = (e.clipboardData || window.clipboardData)
+          ?.getData('text')
+          .replace(/\D/g, '')
+          .slice(0, inputs.length) || '';
+        if (!digits) return;
+        inputs.forEach((el, i) => { el.value = digits[i] || ''; });
+        const nextIdx = Math.min(digits.length, inputs.length - 1);
+        inputs[nextIdx]?.focus();
+        if (digits.length === inputs.length) {
+          submitCode(digits);
+        }
+      };
+
+      input.addEventListener('input', input._pinInputHandler);
+      input.addEventListener('keydown', input._pinKeyHandler);
+      input.addEventListener('paste', input._pinPasteHandler);
+    });
+
+    form.addEventListener('submit', onSubmit);
+
+    if (targetEl) targetEl.textContent = `Подтвердите удаление: ${targetLabel}`;
+    setPinError(false);
+    setPinSuccessState(false);
+    inputs.forEach(input => { input.value = ''; });
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => inputs[0]?.focus());
+  });
+}
+
+async function confirmDeleteWithPin(targetLabel) {
+  if (!canEditData()) return false;
+  const role = normalizeRole(currentUser?.role);
+  if (role === 'head_admin') {
+    return confirm(`Удалить ${targetLabel}?`);
+  }
+  return requestPinModal(targetLabel, DELETE_PIN);
+}
+
+function resolvePinModal(value) {
+  const resolver = pinModalResolver;
+  if (resolver) {
+    resolver(Boolean(value));
+  } else {
+    const modal = document.getElementById('pinModal');
+    if (modal) modal.classList.add('hidden');
+    setPinError(false);
+  }
+}
+
+// ==================== REALTIME ====================
+function subscribeRealtime() {
+  if (realtimeChannel) return;
+  realtimeChannel = db
+    .channel('samga-realtime')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'employees' }, async () => {
+      await loadData();
+      renderStats();
+      populateWagonFilters();
+      renderEmployees();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicles' }, async () => {
+      await loadData();
+      renderStats();
+      if (canViewVehicles()) renderVehicles();
+    })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
+      await loadData();
+      if (canManageUsers()) renderUsers();
+    })
+    .subscribe();
 }
 
 startApp();

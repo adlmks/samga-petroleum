@@ -636,8 +636,9 @@
         <div>
           <label class="form-label">Роль</label>
           <select id="userRoleInput" class="form-input">
-            <option value="admin">Главный Администратор (полный доступ)</option>
-            <option value="viewer">Наблюдатель (только просмотр и поиск)</option>
+            <option value="head_admin">Главный Администратор (полный доступ)</option>
+            <option value="admin">Администратор (правки + удаление по PIN 2006)</option>
+            <option value="viewer">Наблюдатель (только просмотр)</option>
           </select>
         </div>
 
@@ -666,6 +667,60 @@
       </div>
       <img id="photoModalImg" src="" alt="Удостоверение"
         class="w-full max-h-[75vh] object-contain rounded-xl bg-[#f3f7fb]" />
+    </div>
+  </div>
+
+  <!-- ===== МОДАЛКА: PIN ПОДТВЕРЖДЕНИЯ УДАЛЕНИЯ ===== -->
+  <div id="pinModal"
+    class="hidden fixed inset-0 z-50 bg-[#1e334a]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+    onclick="resolvePinModal(null)">
+    <div id="pinCard" class="bg-white rounded-3xl border border-[#d8e3ef] shadow-xl max-w-sm w-full p-6 space-y-5"
+      onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <div
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#eef4fa] text-[#2b547e] text-[11px] font-bold tracking-wide uppercase">
+            Подтверждение
+          </div>
+          <h3 class="text-lg font-bold text-[#1e334a]">Введите PIN-код</h3>
+          <p id="pinModalTarget" class="text-xs text-[#5b7694] leading-relaxed">
+            Требуется для удаления записи
+          </p>
+        </div>
+        <button type="button" onclick="resolvePinModal(null)"
+          class="text-[#5b7694] hover:text-[#1e334a] font-bold px-2 py-1 rounded-lg hover:bg-[#eef4fa] transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="pinForm" class="space-y-4">
+        <div class="grid grid-cols-4 gap-2.5" id="pinInputsWrap">
+          <input type="password" inputmode="numeric" maxlength="1" data-pin-idx="0" autocomplete="off"
+            class="pin-digit h-12 text-center text-xl font-extrabold font-mono rounded-xl border border-[#c8d8e8] bg-[#f8fbfe] text-[#1e334a] outline-none focus:border-[#2b547e] focus:bg-white focus:ring-2 focus:ring-[#2b547e]/20 transition" />
+          <input type="password" inputmode="numeric" maxlength="1" data-pin-idx="1" autocomplete="off"
+            class="pin-digit h-12 text-center text-xl font-extrabold font-mono rounded-xl border border-[#c8d8e8] bg-[#f8fbfe] text-[#1e334a] outline-none focus:border-[#2b547e] focus:bg-white focus:ring-2 focus:ring-[#2b547e]/20 transition" />
+          <input type="password" inputmode="numeric" maxlength="1" data-pin-idx="2" autocomplete="off"
+            class="pin-digit h-12 text-center text-xl font-extrabold font-mono rounded-xl border border-[#c8d8e8] bg-[#f8fbfe] text-[#1e334a] outline-none focus:border-[#2b547e] focus:bg-white focus:ring-2 focus:ring-[#2b547e]/20 transition" />
+          <input type="password" inputmode="numeric" maxlength="1" data-pin-idx="3" autocomplete="off"
+            class="pin-digit h-12 text-center text-xl font-extrabold font-mono rounded-xl border border-[#c8d8e8] bg-[#f8fbfe] text-[#1e334a] outline-none focus:border-[#2b547e] focus:bg-white focus:ring-2 focus:ring-[#2b547e]/20 transition" />
+        </div>
+
+        <div id="pinError"
+          class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700 text-center">
+          Неверный PIN-код. Попробуйте ещё раз.
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="resolvePinModal(null)"
+            class="px-4 py-2.5 rounded-xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-xs sm:text-sm font-semibold transition cursor-pointer">
+            Отмена
+          </button>
+          <button type="submit"
+            class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer">
+            Удалить
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
