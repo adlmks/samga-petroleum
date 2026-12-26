@@ -503,7 +503,7 @@ function openVehicleModal(id = null) {
     document.getElementById('vehModel').value = v.model;
     document.getElementById('vehVin').value = v.vin;
     document.getElementById('vehPlate').value = v.plateNumber;
-    document.getElementById('vehFuelCard').value = v.fuelCard || '';
+    document.getElementById('vehFuelCard').value = formatFuelCard(v.fuelCard);
     document.getElementById('vehYear').value = v.year;
     document.getElementById('vehTanks').value = v.tanksCount;
     document.getElementById('vehFuel').value = v.fuelType;
@@ -525,32 +525,32 @@ function closeVehicleModal() {
 
 document.getElementById('vehicleForm').addEventListener('submit', async function (e) {
   e.preventDefault();
-  const idVal = document.getElementById('vehId').value;
+  if (!canEditData()) return;
 
+  const fuelCardFormatted = formatFuelCard(document.getElementById('vehFuelCard').value);
+  const fuelCardDigits = fuelCardFormatted.replace(/\D/g, '');
+  if (fuelCardDigits.length !== 16) {
+    return alert('Номер топливной карты должен содержать ровно 16 цифр.');
+  }
+
+  const idVal = document.getElementById('vehId').value;
   const payload = {
     model: document.getElementById('vehModel').value.trim(),
     vin: document.getElementById('vehVin').value.trim().toUpperCase(),
     plate_number: document.getElementById('vehPlate').value.trim().toUpperCase(),
-    fuel_card: document.getElementById('vehFuelCard').value.trim(),
-    year: Number(document.getElementById('vehYear').value) || 2025,
-    tanks_count: Math.max(1, Math.min(10, Number(document.getElementById('vehTanks').value) || 1)),
     fuel_type: document.getElementById('vehFuel').value,
-    updated_at: new Date().toISOString()
+    fuel_card: fuelCardFormatted
   };
 
-  const query = idVal
-    ? db.from('vehicles').update(payload).eq('id', Number(idVal))
-    : db.from('vehicles').insert(payload);
+  const { error } = idVal
+    ? await db.from('vehicles').update(payload).eq('id', idVal)
+    : await db.from('vehicles').insert(payload);
+  if (error) return alert('Ошибка сохранения: ' + error.message);
 
-  const { error } = await query;
-  if (error) {
-    alert('Ошибка сохранения автомобиля: ' + error.message);
-    return;
-  }
-
-  closeVehicleModal();
   await loadData();
+  renderStats();
   renderVehicles();
+  closeVehicleModal();
 });
 
 async function deleteVehicle(id) {
@@ -867,6 +867,24 @@ if (empPhoneInput) {
 
   empPhoneInput.addEventListener('blur', function () {
     if (this.value === '+7 (' || this.value === '+7') this.value = '';
+  });
+}
+
+// Автоформатирование номера топливной карты: 0000 0000 0000 0000
+function formatFuelCard(value) {
+  const digits = String(value || '').replace(/\D/g, '').slice(0, 16);
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+const vehFuelCardInput = document.getElementById('vehFuelCard');
+if (vehFuelCardInput) {
+  vehFuelCardInput.addEventListener('input', function () {
+    this.value = formatFuelCard(this.value);
+  });
+  vehFuelCardInput.addEventListener('paste', function (e) {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+    this.value = formatFuelCard(text);
   });
 }
 

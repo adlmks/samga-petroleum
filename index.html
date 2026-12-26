@@ -1,24 +1,29 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAMGA PETROLEUM — Мониторинг полевых сотрудников</title>
+  <title>SAMGA PETROLEUM - Staff Monitoring System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body class="bg-[#f3f7fb] text-[#1e334a] min-h-screen antialiased">
 
   <!-- ==================== ЭКРАН АВТОРИЗАЦИИ ==================== -->
-  <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#dceaf7] via-[#edf4fa] to-[#cfe2f3]">
-    <div class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-[#d8e3ef] overflow-hidden">
+  <div id="loginView"
+    class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#dceaf7] via-[#edf4fa] to-[#cfe2f3]">
+    <div
+      class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-[#d8e3ef] overflow-hidden">
       <div class="bg-[#3b6998] px-6 sm:px-8 py-6 sm:py-7 text-white relative overflow-hidden">
         <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-200/25 rounded-full blur-2xl"></div>
         <div class="flex items-center gap-3 relative z-10">
-          <div class="hidden sm:flex w-11 h-11 rounded-xl bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-xl shadow-sm shrink-0">
+          <div
+            class="hidden sm:flex w-11 h-11 rounded-xl bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-xl shadow-sm shrink-0">
             SP
           </div>
           <div>
@@ -41,7 +46,8 @@
             class="w-full px-4 py-2.5 rounded-xl border border-[#c7d7e8] bg-[#f9fcff] focus:bg-white focus:border-[#5b8ec2] focus:ring-2 focus:ring-[#5b8ec2]/20 outline-none transition text-sm" />
         </div>
 
-        <div id="loginError" class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+        <div id="loginError"
+          class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
 
         <button type="submit"
           class="w-full py-2.5 px-4 bg-[#4f83b5] hover:bg-[#3f71a1] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
@@ -55,9 +61,11 @@
   <div id="appView" class="hidden min-h-screen flex flex-col">
     <!-- Шапка -->
     <header class="bg-[#3b6998] text-white sticky top-0 z-30 shadow-sm">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[4rem] py-2 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
+      <div
+        class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[4rem] py-2 sm:py-0 sm:h-16 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4">
         <div class="flex items-center gap-3 shrink-0">
-          <div class="hidden sm:flex w-9 h-9 rounded-lg bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-base">
+          <div
+            class="hidden sm:flex w-9 h-9 rounded-lg bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-base">
             SP
           </div>
           <div class="leading-tight">
@@ -66,7 +74,8 @@
           </div>
         </div>
 
-        <nav class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar max-w-full py-1 order-3 sm:order-none w-full sm:w-auto">
+        <nav
+          class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar max-w-full py-1 order-3 sm:order-none w-full sm:w-auto">
           <button id="tabMonitoring" onclick="switchTab('monitoring')"
             class="nav-tab active px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
             Сотрудники
@@ -121,11 +130,14 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-[22px] border border-[#dce6f2] shadow-[0_6px_24px_-12px_rgba(39,76,115,0.14)] p-4 sm:p-5 space-y-3.5">
+        <div
+          class="bg-white rounded-[22px] border border-[#dce6f2] shadow-[0_6px_24px_-12px_rgba(39,76,115,0.14)] p-4 sm:p-5 space-y-3.5">
           <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
             <div class="relative flex-1">
-              <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
               </svg>
               <input id="searchInput" type="text" placeholder="Введите ФИО, номер телефона или вагон..."
                 oninput="renderEmployees()"
@@ -239,14 +251,17 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-[22px] border border-[#dce6f2] shadow-[0_6px_24px_-12px_rgba(39,76,115,0.14)] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div
+          class="bg-white rounded-[22px] border border-[#dce6f2] shadow-[0_6px_24px_-12px_rgba(39,76,115,0.14)] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div class="flex flex-col sm:flex-row flex-1 gap-3">
             <div class="relative flex-1">
-              <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+              <svg class="w-4 h-4 text-[#7d97b3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
               </svg>
-              <input id="vehicleSearchInput" type="text" placeholder="Поиск по марке, VIN, госномеру или топливной карте..."
-                oninput="renderVehicles()"
+              <input id="vehicleSearchInput" type="text"
+                placeholder="Поиск по марке, VIN, госномеру или топливной карте..." oninput="renderVehicles()"
                 class="w-full pl-11 pr-4 py-2.5 rounded-2xl border border-[#c8d8e8] bg-white text-[#1e334a] placeholder:text-[#8fa5bc] focus:border-[#5b8ec2] focus:ring-2 focus:ring-[#5b8ec2]/15 outline-none text-sm transition" />
             </div>
 
@@ -285,7 +300,8 @@
           </div>
         </div>
 
-        <div id="vehiclesEmptyState" class="hidden bg-white rounded-2xl border border-dashed border-[#c7d7e8] p-12 text-center">
+        <div id="vehiclesEmptyState"
+          class="hidden bg-white rounded-2xl border border-dashed border-[#c7d7e8] p-12 text-center">
           <p class="text-[#5b7694] font-medium">Автомобили по вашему запросу не найдены</p>
         </div>
       </section>
@@ -329,7 +345,8 @@
     <div class="modal-box max-w-2xl">
       <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
         <h3 id="employeeModalTitle" class="text-lg font-bold text-[#1e334a]">Добавить сотрудника</h3>
-        <button onclick="closeEmployeeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closeEmployeeModal()"
+          class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form id="employeeForm" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
@@ -343,7 +360,8 @@
 
           <div>
             <label class="form-label">Номер телефона</label>
-            <input id="empPhone" type="tel" required placeholder="+7 (701) 000 00 00" maxlength="18" class="form-input" />
+            <input id="empPhone" type="tel" required placeholder="+7 (701) 000 00 00" maxlength="18"
+              class="form-input" />
           </div>
 
           <div>
@@ -390,7 +408,8 @@
         </div>
 
         <div id="photoPreviewWrap" class="hidden">
-          <img id="photoPreview" src="" alt="Предпросмотр" class="h-28 rounded-xl border border-[#d8e3ef] object-cover" />
+          <img id="photoPreview" src="" alt="Предпросмотр"
+            class="h-28 rounded-xl border border-[#d8e3ef] object-cover" />
         </div>
 
         <div class="pt-2 space-y-3">
@@ -398,18 +417,21 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="space-y-2">
               <label class="ppe-checkbox">
-                <input id="empUniform" type="checkbox" onchange="togglePpeSizeField('uniform')" class="w-4 h-4 accent-[#4f83b5]" />
+                <input id="empUniform" type="checkbox" onchange="togglePpeSizeField('uniform')"
+                  class="w-4 h-4 accent-[#4f83b5]" />
                 <span>Спецодежда</span>
               </label>
               <div id="empUniformSizeWrap" class="hidden">
                 <label for="empUniformSize" class="form-label text-xs">Размер спецодежды *</label>
-                <input id="empUniformSize" type="text" placeholder="Например: 52/182 или XL" class="form-input py-2 text-xs" />
+                <input id="empUniformSize" type="text" placeholder="Например: 52/182 или XL"
+                  class="form-input py-2 text-xs" />
               </div>
             </div>
 
             <div class="space-y-2">
               <label class="ppe-checkbox">
-                <input id="empBoots" type="checkbox" onchange="togglePpeSizeField('boots')" class="w-4 h-4 accent-[#4f83b5]" />
+                <input id="empBoots" type="checkbox" onchange="togglePpeSizeField('boots')"
+                  class="w-4 h-4 accent-[#4f83b5]" />
                 <span>Спецобувь</span>
               </label>
               <div id="empBootsSizeWrap" class="hidden">
@@ -449,7 +471,8 @@
           <span class="text-[11px] uppercase tracking-wider font-bold text-[#5b7694]">Карточка автомобиля</span>
           <h3 id="vehDetailTitle" class="text-lg font-bold text-[#1e334a]"></h3>
         </div>
-        <button onclick="closeVehicleDetailModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closeVehicleDetailModal()"
+          class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
@@ -510,7 +533,8 @@
     <div class="modal-box max-w-xl flex flex-col max-h-[85vh]">
       <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef] shrink-0">
         <h3 id="vehicleModalTitle" class="text-lg font-bold text-[#1e334a]">Добавить автомобиль</h3>
-        <button onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closeVehicleModal()"
+          class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form id="vehicleForm" class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
@@ -519,7 +543,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
             <label class="form-label">Марка а/мобиля</label>
-            <input id="vehModel" type="text" required placeholder="Например: HAVAL H5 или ГАЗ 221717-5245 (Соболь 10 мест)" class="form-input" />
+            <input id="vehModel" type="text" required
+              placeholder="Например: HAVAL H5 или ГАЗ 221717-5245 (Соболь 10 мест)" class="form-input" />
           </div>
 
           <div>
@@ -534,7 +559,8 @@
 
           <div class="sm:col-span-2">
             <label class="form-label">Топливная карта</label>
-            <input id="vehFuelCard" type="text" placeholder="Например: 7341 0000 0335 0070" class="form-input font-mono" />
+            <input id="vehFuelCard" type="text" inputmode="numeric" maxlength="19" pattern="\d{4}( \d{4}){3}"
+              placeholder="Например: 7341 0000 0335 0070" class="form-input font-mono" />
           </div>
 
           <div>
@@ -577,7 +603,8 @@
     <div class="modal-box max-w-md">
       <div class="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-[#d8e3ef]">
         <h3 id="userModalTitle" class="text-lg font-bold text-[#1e334a]">Выдать доступ</h3>
-        <button onclick="closeUserModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closeUserModal()"
+          class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
 
       <form id="userForm" class="p-5 sm:p-6 space-y-4 max-h-[80vh] overflow-y-auto">
@@ -586,7 +613,8 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="form-label mb-0">ID для входа</label>
-            <button type="button" onclick="generateRandomId()" class="text-xs font-semibold text-[#3b6998] hover:underline cursor-pointer">Сгенерировать</button>
+            <button type="button" onclick="generateRandomId()"
+              class="text-xs font-semibold text-[#3b6998] hover:underline cursor-pointer">Сгенерировать</button>
           </div>
           <input id="userIdInput" type="text" required placeholder="SP-204" class="form-input" />
         </div>
@@ -594,7 +622,8 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="form-label mb-0">Пароль</label>
-            <button type="button" onclick="generateRandomPassword()" class="text-xs font-semibold text-[#3b6998] hover:underline cursor-pointer">Сгенерировать</button>
+            <button type="button" onclick="generateRandomPassword()"
+              class="text-xs font-semibold text-[#3b6998] hover:underline cursor-pointer">Сгенерировать</button>
           </div>
           <input id="userPassInput" type="text" required placeholder="Введите пароль" class="form-input" />
         </div>
@@ -628,16 +657,20 @@
 
   <!-- ==================== МОДАЛКА: ПРОСМОТР ФОТО ==================== -->
   <div id="photoModal" class="modal-backdrop hidden" onclick="closePhotoModal()">
-    <div class="bg-white rounded-2xl p-3 max-w-2xl w-full shadow-2xl border border-[#d8e3ef]" onclick="event.stopPropagation()">
+    <div class="bg-white rounded-2xl p-3 max-w-2xl w-full shadow-2xl border border-[#d8e3ef]"
+      onclick="event.stopPropagation()">
       <div class="flex items-center justify-between px-2 pb-2">
         <span id="photoModalTitle" class="font-bold text-sm text-[#1e334a]"></span>
-        <button onclick="closePhotoModal()" class="text-slate-400 hover:text-slate-800 text-2xl leading-none cursor-pointer">&times;</button>
+        <button onclick="closePhotoModal()"
+          class="text-slate-400 hover:text-slate-800 text-2xl leading-none cursor-pointer">&times;</button>
       </div>
-      <img id="photoModalImg" src="" alt="Удостоверение" class="w-full max-h-[75vh] object-contain rounded-xl bg-[#f3f7fb]" />
+      <img id="photoModalImg" src="" alt="Удостоверение"
+        class="w-full max-h-[75vh] object-contain rounded-xl bg-[#f3f7fb]" />
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js?v=7"></script>
 </body>
+
 </html>
