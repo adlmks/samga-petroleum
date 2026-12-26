@@ -15,6 +15,7 @@ const ROLE_LABELS = {
 let users = [];
 let employees = [];
 let vehicles = [];
+let auditLogs = [];
 let currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
 let activeTab = 'monitoring';
 let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'cards' ? 'cards' : 'table';
@@ -134,6 +135,124 @@ async function loadData() {
   }));
 }
 
+// ==================== ЛОГИ ====================
+
+async function loadAuditLogs() {
+  if (!canManageUsers()) {
+    auditLogs = [];
+    return;
+  }
+  const { data, error } = await db
+    .from('audit_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(300);
+
+  if (error) {
+    console.error('Ошибка загрузки audit_logs:', error);
+    return;
+  }
+  auditLogs = data || [];
+}
+
+async function writeAuditLog(action, entityType = null, entityId = null) {
+  if (!currentUser) return;
+  const entry = {
+    user_id: currentUser.id,
+    user_name: currentUser.name || '',
+    action,
+    entity_type: entityType,
+    entity_id: entityId != null ? String(entityId) : null
+  };
+
+  const { data, error } = await db
+    .from('audit_logs')
+    .insert(entry)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Ошибка записи лога:', error);
+    return;
+  }
+  if (data && canManageUsers()) {
+    auditLogs = [data, ...auditLogs.filter(item => item.id !== data.id)].slice(0, 300);
+    if (activeTab === 'logs') renderLogs();
+  }
+}
+
+function formatBoolPpe(enabled, size = '') {
+  if (!enabled) return '✕';
+  return size ? `✓ (${size})` : '✓';
+}
+
+function buildEmployeeDiff(before, after, photoChanged = false) {
+  const changes = [];
+  const pushDiff = (label, oldVal, newVal) => {
+    const a = String(oldVal ?? '').trim();
+    const b = String(newVal ?? '').trim();
+    if (a !== b) changes.push(`${label}: ${a || '—'} → ${b || '—'}`);
+  };
+
+  pushDiff('ФИО', before.name, after.name);
+  pushDiff('телефон', before.phone, after.phone);
+  pushDiff('дата прибытия', before.arrivalDate, after.arrival_date);
+  pushDiff('подразделение', before.division, after.division);
+  pushDiff('группа', before.group, after.emp_group);
+  pushDiff('вагон', before.wagonNumber, after.wagon_number);
+  pushDiff('дней', before.daysWorked, after.days_worked);
+
+  const oldUniform = formatBoolPpe(before.uniform, before.uniformSize);
+  const newUniform = formatBoolPpe(after.uniform, after.uniform_size);
+  if (oldUniform !== newUniform) changes.push(`спецодежда: ${oldUniform} → ${newUniform}`);
+
+  const oldBoots = formatBoolPpe(before.boots, before.bootsSize);
+  const newBoots = formatBoolPpe(after.boots, after.boots_size);
+  if (oldBoots !== newBoots) changes.push(`спецобувь: ${oldBoots} → ${newBoots}`);
+
+  const oldHat = formatBoolPpe(before.hat);
+  const newHat = formatBoolPpe(after.hat);
+  if (oldHat !== newHat) changes.push(`шапка: ${oldHat} → ${newHat}`);
+
+  if (photoChanged) changes.push('фото удостоверения обновлено');
+  return changes;
+}
+
+function buildVehicleDiff(before, after) {
+  const changes = [];
+  const pushDiff = (label, oldVal, newVal) => {
+    const a = String(oldVal ?? '').trim();
+    const b = String(newVal ?? '').trim();
+    if (a !== b) changes.push(`${label}: ${a || '—'} → ${b || '—'}`);
+  };
+
+  pushDiff('марка', before.model, after.model);
+  pushDiff('VIN', before.vin, after.vin);
+  pushDiff('гос №', before.plateNumber, after.plate_number);
+  pushDiff('топливная карта', before.fuelCard, after.fuel_card);
+  pushDiff('год', before.year, after.year);
+  pushDiff('баков', before.tanksCount, after.tanks_count);
+  pushDiff('топливо', before.fuelType, after.fuel_type);
+  return changes;
+}
+
+function buildUserDiff(before, after) {
+  const changes = [];
+  const pushDiff = (label, oldVal, newVal) => {
+    const a = String(oldVal ?? '').trim();
+    const b = String(newVal ?? '').trim();
+    if (a !== b) changes.push(`${label}: ${a || '—'} → ${b || '—'}`);
+  };
+
+  pushDiff('ID', before.id, after.id);
+  pushDiff('имя', before.name, after.name);
+  pushDiff('роль', getRoleLabel(before.role), getRoleLabel(after.role));
+  if (String(before.password ?? '') !== String(after.password ?? '')) {
+    changes.push('пароль изменён');
+  }
+  return changes;
+}
+
 async function uploadIdPhoto(file) {
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
@@ -202,12 +321,17 @@ function initApp() {
   document.getElementById('currentUserRole').textContent = getRoleLabel(currentUser.role);
 
   document.getElementById('tabUsers').classList.toggle('hidden', !canManage);
+  document.getElementById('tabLogs').classList.toggle('hidden', !canManage);
   document.getElementById('addEmployeeBtn').classList.toggle('hidden', !canEdit);
   document.getElementById('actionsHeader').classList.toggle('hidden', !canEdit);
   document.getElementById('addVehicleBtn').classList.toggle('hidden', !canEdit);
   document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !canEdit);
 
-  switchTab(activeTab === 'users' && !canManage ? 'monitoring' : activeTab);
+  const nextTab = (activeTab === 'users' || activeTab === 'logs') && !canManage
+    ? 'monitoring'
+    : activeTab;
+
+  switchTab(nextTab);
   setViewMode(viewMode);
   renderVehicles();
   if (canManage) renderUsers();
@@ -215,7 +339,7 @@ function initApp() {
 }
 
 function switchTab(tab) {
-  if (tab === 'users' && !canManageUsers()) {
+  if ((tab === 'users' || tab === 'logs') && !canManageUsers()) {
     tab = 'monitoring';
   }
   activeTab = tab;
@@ -223,10 +347,16 @@ function switchTab(tab) {
   document.getElementById('monitoringSection').classList.toggle('hidden', tab !== 'monitoring');
   document.getElementById('vehiclesSection').classList.toggle('hidden', tab !== 'vehicles');
   document.getElementById('usersSection').classList.toggle('hidden', tab !== 'users');
+  document.getElementById('logsSection').classList.toggle('hidden', tab !== 'logs');
 
   document.getElementById('tabMonitoring').classList.toggle('active', tab === 'monitoring');
   document.getElementById('tabVehicles').classList.toggle('active', tab === 'vehicles');
   document.getElementById('tabUsers').classList.toggle('active', tab === 'users');
+  document.getElementById('tabLogs').classList.toggle('active', tab === 'logs');
+
+  if (tab === 'logs') {
+    refreshLogs();
+  }
 }
 
 function setViewMode(mode) {
@@ -439,7 +569,11 @@ async function changeDays(id, delta) {
   if (!canEditData()) return;
   const emp = employees.find(e => String(e.id) === String(id));
   if (!emp) return;
-  const nextDays = Math.max(0, Math.min(31, Number(emp.daysWorked) + delta));
+
+  const prevDays = Number(emp.daysWorked || 0);
+  const nextDays = Math.max(0, Math.min(31, prevDays + delta));
+  if (nextDays === prevDays) return;
+
   const { error } = await db
     .from('employees')
     .update({ days_worked: nextDays, updated_at: new Date().toISOString() })
@@ -448,7 +582,14 @@ async function changeDays(id, delta) {
     alert('Ошибка сохранения дней: ' + error.message);
     return;
   }
+
   emp.daysWorked = nextDays;
+
+  await writeAuditLog(
+    `Изменил отработанные дни сотруднику «${emp.name}» (${prevDays} → ${nextDays} дн.)`,
+    'employee',
+    emp.id
+  );
   renderEmployees();
 }
 
@@ -589,6 +730,10 @@ document.getElementById('vehicleForm').addEventListener('submit', async function
   }
 
   const idVal = document.getElementById('vehId').value;
+  const prevVeh = idVal
+    ? vehicles.find(v => String(v.id) === String(idVal))
+    : null;
+
   const payload = {
     model: document.getElementById('vehModel').value.trim(),
     vin: document.getElementById('vehVin').value.trim().toUpperCase(),
@@ -605,6 +750,23 @@ document.getElementById('vehicleForm').addEventListener('submit', async function
   if (error) return alert('Ошибка сохранения: ' + error.message);
 
   await loadData();
+
+  if (prevVeh) {
+    const diffs = buildVehicleDiff(prevVeh, payload);
+    const details = diffs.length ? ` — ${diffs.join(' • ')}` : ' — без изменений полей';
+    await writeAuditLog(
+      `Изменил автомобиль «${payload.model}» (${payload.plate_number})${details}`,
+      'vehicle',
+      idVal
+    );
+  } else {
+    await writeAuditLog(
+      `Добавил автомобиль «${payload.model}» (${payload.plate_number}, ${payload.fuel_type}, карта ${payload.fuel_card || '—'})`,
+      'vehicle',
+      payload.plate_number
+    );
+  }
+
   renderStats();
   renderVehicles();
   closeVehicleModal();
@@ -622,6 +784,7 @@ async function deleteVehicle(id) {
   renderVehicles();
 
   const { error } = await db.from('vehicles').delete().eq('id', v.id);
+  await writeAuditLog(`Удалил автомобиль «${v.model}» (${v.plateNumber})`, 'vehicle', v.id);
   if (error) {
     vehicles = prevVehicles;
     renderStats();
@@ -709,6 +872,7 @@ function handlePhotoUpload(e) {
 document.getElementById('employeeForm').addEventListener('submit', async function (e) {
   e.preventDefault();
   if (!canEditData()) return;
+
   const idVal = document.getElementById('empId').value;
   const name = document.getElementById('empName').value.trim();
   const division = document.getElementById('empDivision').value;
@@ -730,6 +894,7 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
   }
 
   let photoUrl = document.getElementById('empPhotoData').value;
+  const photoChanged = Boolean(selectedPhotoFile);
   if (selectedPhotoFile) {
     try {
       photoUrl = await uploadIdPhoto(selectedPhotoFile);
@@ -759,6 +924,10 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
     updated_at: new Date().toISOString()
   };
 
+  const prevEmp = idVal
+    ? employees.find(emp => String(emp.id) === String(idVal))
+    : null;
+
   const query = idVal
     ? db.from('employees').update(payload).eq('id', Number(idVal))
     : db.from('employees').insert(payload);
@@ -772,6 +941,29 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
   selectedPhotoFile = null;
   closeEmployeeModal();
   await loadData();
+
+  if (prevEmp) {
+    const diffs = buildEmployeeDiff(prevEmp, payload, photoChanged);
+    const details = diffs.length ? ` — ${diffs.join(' • ')}` : ' — без изменений полей';
+    await writeAuditLog(
+      `Изменил сотрудника «${name}» (${division})${details}`,
+      'employee',
+      idVal
+    );
+  } else {
+    const ppeSummary = [
+      payload.uniform ? `одежда ${payload.uniform_size || '✓'}` : null,
+      payload.boots ? `обувь ${payload.boots_size || '✓'}` : null,
+      payload.hat ? 'шапка ✓' : null
+    ].filter(Boolean).join(', ') || 'СИЗ не выданы';
+
+    await writeAuditLog(
+      `Добавил сотрудника «${name}» (${division}, группа: ${empGroup}, вагон: ${payload.wagon_number || '—'}, ${ppeSummary})`,
+      'employee',
+      name
+    );
+  }
+
   renderEmployees();
 });
 
@@ -788,6 +980,7 @@ async function deleteEmployee(id) {
   renderEmployees();
 
   const { error } = await db.from('employees').delete().eq('id', emp.id);
+  await writeAuditLog(`Удалил сотрудника «${emp.name}»`, 'employee', emp.id);
   if (error) {
     employees = prevEmployees;
     renderStats();
@@ -878,7 +1071,12 @@ function generateRandomPassword() {
 document.getElementById('userForm').addEventListener('submit', async function (e) {
   e.preventDefault();
   if (!canManageUsers()) return;
+
   const originalId = document.getElementById('editUserOriginalId').value;
+  const prevUser = originalId
+    ? users.find(u => u.id === originalId)
+    : null;
+
   const newUser = {
     id: document.getElementById('userIdInput').value.trim(),
     password: document.getElementById('userPassInput').value.trim(),
@@ -910,6 +1108,19 @@ document.getElementById('userForm').addEventListener('submit', async function (e
 
   closeUserModal();
   await loadData();
+
+  if (prevUser) {
+    const diffs = buildUserDiff(prevUser, newUser);
+    const details = diffs.length ? ` — ${diffs.join(' • ')}` : ' — без изменений полей';
+    await writeAuditLog(`Изменил доступ «${newUser.id}»${details}`, 'user', newUser.id);
+  } else {
+    await writeAuditLog(
+      `Выдал доступ «${newUser.id}» (${newUser.name}, роль: ${getRoleLabel(newUser.role)})`,
+      'user',
+      newUser.id
+    );
+  }
+
   renderUsers();
 });
 
@@ -921,6 +1132,7 @@ async function deleteUser(id) {
   }
   if (!confirm(`Удалить доступ для ID "${id}"?`)) return;
   const { error } = await db.from('app_users').delete().eq('id', id);
+  await writeAuditLog(`Удалил доступ «${id}»`, 'user', id);
   if (error) {
     alert('Ошибка удаления доступа: ' + error.message);
     return;
@@ -1182,7 +1394,78 @@ function subscribeRealtime() {
       await loadData();
       if (canManageUsers()) renderUsers();
     })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_logs' }, payload => {
+      if (!canManageUsers() || !payload.new) return;
+      auditLogs = [payload.new, ...auditLogs.filter(r => r.id !== payload.new.id)].slice(0, 300);
+      if (activeTab === 'logs') renderLogs();
+    })
     .subscribe();
+}
+
+// ==================== ACTION LOGS ====================
+
+function formatLogTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+}
+
+function formatLogActionHtml(actionText) {
+const parts = String(actionText || '').split(' — ');
+  if (parts.length === 1) return escapeHtml(parts[0]);
+  const title = escapeHtml(parts[0]);
+  const diffItems = parts.slice(1).join(' — ').split(' • ').filter(Boolean);
+  return `
+    <div class="font-medium text-[#1e334a]">${title}</div>
+    <div class="mt-1 flex flex-wrap gap-1.5">
+      ${diffItems.map(item => `
+        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono bg-[#f4f8fc] text-[#2c4966] border border-[#d8e3ef]">
+          ${escapeHtml(item)}
+        </span>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderLogs() {
+  if (!canManageUsers()) return;
+  const q = (document.getElementById('logSearchInput')?.value || '').trim().toLowerCase();
+  const list = auditLogs.filter(row => {
+    if (!q) return true;
+    return (
+      String(row.user_id || '').toLowerCase().includes(q) ||
+      String(row.user_name || '').toLowerCase().includes(q) ||
+      String(row.action || '').toLowerCase().includes(q)
+    );
+  });
+
+  document.getElementById('logsEmptyState')?.classList.toggle('hidden', list.length > 0);
+  const tbody = document.getElementById('logsTableBody');
+  if (!tbody) return;
+
+  tbody.innerHTML = list.map(row => `
+    <tr class="hover:bg-sky-50/40 transition">
+      <td class="py-3.5 px-4 font-mono font-bold text-[#1e334a] whitespace-nowrap">
+        ${escapeHtml(row.user_id)}
+        ${row.user_name ? `<span class="ml-1.5 font-sans font-normal text-xs text-[#5b7694]">(${escapeHtml(row.user_name)})</span>` : ''}
+      </td>
+      <td class="py-3.5 px-4 font-mono text-xs text-[#4a6582] whitespace-nowrap">${escapeHtml(formatLogTime(row.created_at))}</td>
+      <td class="py-3.5 px-4 text-[#1e334a]">${formatLogActionHtml(row.action)}</td>
+    </tr>
+  `).join('');
+}
+
+async function refreshLogs() {
+  await loadAuditLogs();
+  renderLogs();
 }
 
 startApp();

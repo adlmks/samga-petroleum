@@ -88,6 +88,10 @@
             class="nav-tab hidden px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
             Доступы (ID)
           </button>
+          <button id="tabLogs" onclick="switchTab('logs')"
+            class="nav-tab hidden px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer">
+            Логи
+          </button>
         </nav>
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -334,6 +338,45 @@
               <tbody id="usersTableBody" class="divide-y divide-[#ebf1f7] text-sm"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <!-- ===== ВКЛАДКА: ЛОГИ (ТОЛЬКО ГЛАВНЫЙ АДМИНИСТРАТОР) ===== -->
+      <section id="logsSection" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-[#1e334a]">Журнал действий (Логи)</h2>
+            <p class="text-sm text-[#5b7694]">История операций с сотрудниками, автомобилями и доступами</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="logSearchInput" type="text" placeholder="Поиск по логину или действию..."
+              oninput="renderLogs()"
+              class="px-3.5 py-2 rounded-xl border border-[#c8d8e8] bg-white text-sm text-[#1e334a] outline-none focus:border-[#5b8ec2]" />
+            <button type="button" onclick="refreshLogs()"
+              class="px-3.5 py-2 rounded-xl bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#1e334a] text-sm font-semibold transition cursor-pointer">
+              Обновить
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-[#d8e3ef] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#f4f8fc] border-b border-[#d8e3ef] text-xs uppercase tracking-wider text-[#5b7694]">
+                  <th class="py-3.5 px-4 font-semibold">Логин</th>
+                  <th class="py-3.5 px-4 font-semibold">Время изменения</th>
+                  <th class="py-3.5 px-4 font-semibold">Действие</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody" class="divide-y divide-[#ebf1f7] text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="logsEmptyState"
+          class="hidden bg-white rounded-2xl border border-dashed border-[#c7d7e8] p-12 text-center">
+          <p class="text-[#5b7694] font-medium">Записей в журнале пока нет</p>
         </div>
       </section>
 
