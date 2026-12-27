@@ -1053,7 +1053,9 @@ function renderUsers() {
         ? 'bg-sky-100 text-sky-900 border border-sky-200'
         : role === 'admin'
           ? 'bg-indigo-50 text-indigo-800 border border-indigo-200'
-          : 'bg-slate-100 text-slate-700 border border-slate-200';
+          : role === 'safety_officer'
+            ? 'bg-amber-50 text-amber-800 border border-amber-200'
+            : 'bg-slate-100 text-slate-700 border border-slate-200';
 
     return `
       <tr class="hover:bg-sky-50/40 transition">
