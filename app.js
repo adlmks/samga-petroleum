@@ -13,6 +13,13 @@ const ROLE_LABELS = {
   viewer: 'Наблюдатель'
 };
 
+const ROLE_PRIORITY = {
+  head_admin: 0,
+  admin: 1,
+  safety_officer: 2,
+  viewer: 3
+};
+
 let users = [];
 let employees = [];
 let vehicles = [];
@@ -1044,8 +1051,18 @@ function closePhotoModal() {
 // ==================== УПРАВЛЕНИЕ ДОСТУПАМИ ====================
 function renderUsers() {
   if (!canManageUsers()) return;
+  const sortedUsers = [...users].sort((a, b) => {
+    const roleA = normalizeRole(a.role);
+    const roleB = normalizeRole(b.role);
+    const diff = (ROLE_PRIORITY[roleA] ?? 99) - (ROLE_PRIORITY[roleB] ?? 99);
+    if (a.id === currentUser?.id) return -1;
+    if (b.id === currentUser?.id) return 1;
+    if (diff !== 0) return diff;
+    return String(a.id || '').localeCompare(String(b.id || ''), 'ru', { numeric: true });
+  });
+
   const tbody = document.getElementById('usersTableBody');
-  tbody.innerHTML = users.map(u => {
+  tbody.innerHTML = sortedUsers.map(u => {
     const role = normalizeRole(u.role);
     const isSelf = u.id === currentUser.id;
     const badgeClass =
