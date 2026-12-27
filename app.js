@@ -21,6 +21,7 @@ let activeTab = 'monitoring';
 let viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'cards' ? 'cards' : 'table';
 let selectedPhotoFile = null;
 let pinModalResolver = null;
+let phoneWarnResolver = null;
 let realtimeChannel = null;
 
 function normalizeRole(role) {
@@ -850,6 +851,10 @@ function openEmployeeModal(id = null) {
 
   togglePpeSizeField('uniform', isEdit);
   togglePpeSizeField('boots', isEdit);
+  const phoneInput = document.getElementById('empPhone');
+  if (phoneInput) {
+    phoneInput.required = !canManageUsers();
+  }
   document.getElementById('employeeModal').classList.remove('hidden');
 }
 
@@ -891,6 +896,22 @@ document.getElementById('employeeForm').addEventListener('submit', async functio
   if ((uniform && !uniformSize) || (boots && !bootsSize)) {
     alert('Укажите размер для выбранных СИЗ.');
     return;
+  }
+
+  const rawPhone = document.getElementById('empPhone').value.trim();
+  const phone = (rawPhone === '+7' || rawPhone === '+7 (') ? '' : rawPhone;
+
+  if (!phone) {
+    if (!canManageUsers()) {
+      alert('Укажите номер телефона сотрудника.');
+      document.getElementById('empPhone').focus();
+      return;
+    }
+    const proceed = await confirmMissingPhoneWarning();
+    if (!proceed) {
+      document.getElementById('empPhone').focus();
+      return;
+    }
   }
 
   let photoUrl = document.getElementById('empPhotoData').value;
@@ -1374,6 +1395,21 @@ function resolvePinModal(value) {
   }
 }
 
+function confirmMissingPhoneWarning() {
+  return new Promise(resolve => {
+    if (phoneWarnResolver) phoneWarnResolver(false);
+    phoneWarnResolver = resolve;
+    document.getElementById('phoneWarnModal')?.classList.remove('hidden');
+  });
+}
+
+function resolvePhoneWarnModal(confirmed) {
+  const resolver = phoneWarnResolver;
+  phoneWarnResolver = null;
+  document.getElementById('phoneWarnModal')?.classList.add('hidden');
+  if (resolver) resolver(Boolean(confirmed));
+}
+
 // ==================== REALTIME ====================
 function subscribeRealtime() {
   if (realtimeChannel) return;
@@ -1419,7 +1455,7 @@ function formatLogTime(iso) {
 }
 
 function formatLogActionHtml(actionText) {
-const parts = String(actionText || '').split(' — ');
+  const parts = String(actionText || '').split(' — ');
   if (parts.length === 1) return escapeHtml(parts[0]);
   const title = escapeHtml(parts[0]);
   const diffItems = parts.slice(1).join(' — ').split(' • ').filter(Boolean);
