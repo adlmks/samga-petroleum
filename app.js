@@ -9,6 +9,7 @@ const DELETE_PIN = '2006';
 const ROLE_LABELS = {
   head_admin: 'Главный Администратор',
   admin: 'Администратор',
+  safety_officer: 'Сотрудник ТБ',
   viewer: 'Наблюдатель'
 };
 
@@ -32,6 +33,14 @@ function normalizeRole(role) {
   if (clean === 'admin' || clean === 'администратор') {
     return 'admin';
   }
+  if (
+    clean === 'safety_officer' ||
+    clean === 'tb' ||
+    clean === 'сотрудник тб' ||
+    clean === 'инженер тб'
+  ) {
+    return 'safety_officer';
+  }
   return 'viewer';
 }
 
@@ -49,7 +58,7 @@ function canManageUsers() {
 }
 
 function canViewVehicles() {
-  return true;
+  return normalizeRole(currentUser?.role) !== 'safety_officer';
 }
 
 function renderStats() {
@@ -317,10 +326,12 @@ function initApp() {
 
   const canManage = canManageUsers();
   const canEdit = canEditData();
+  const canSeeVehicles = canViewVehicles();
 
   document.getElementById('currentUserName').textContent = currentUser.name;
   document.getElementById('currentUserRole').textContent = getRoleLabel(currentUser.role);
 
+  document.getElementById('tabVehicles').classList.toggle('hidden', !canSeeVehicles);
   document.getElementById('tabUsers').classList.toggle('hidden', !canManage);
   document.getElementById('tabLogs').classList.toggle('hidden', !canManage);
   document.getElementById('addEmployeeBtn').classList.toggle('hidden', !canEdit);
@@ -328,9 +339,11 @@ function initApp() {
   document.getElementById('addVehicleBtn').classList.toggle('hidden', !canEdit);
   document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !canEdit);
 
-  const nextTab = (activeTab === 'users' || activeTab === 'logs') && !canManage
-    ? 'monitoring'
-    : activeTab;
+  const nextTab =
+    ((activeTab === 'users' || activeTab === 'logs') && !canManage) ||
+    (activeTab === 'vehicles' && !canSeeVehicles)
+      ? 'monitoring'
+      : activeTab;
 
   switchTab(nextTab);
   setViewMode(viewMode);
@@ -341,6 +354,9 @@ function initApp() {
 
 function switchTab(tab) {
   if ((tab === 'users' || tab === 'logs') && !canManageUsers()) {
+    tab = 'monitoring';
+  }
+  if (tab === 'vehicles' && !canViewVehicles()) {
     tab = 'monitoring';
   }
   activeTab = tab;
@@ -655,6 +671,7 @@ function renderVehicles() {
 }
 
 function openVehicleDetailModal(id) {
+  if (!canViewVehicles()) return;
   const v = vehicles.find(x => String(x.id) === String(id));
   if (!v) return;
 
