@@ -20,6 +20,77 @@ const ROLE_PRIORITY = {
   viewer: 3
 };
 
+const VEHICLE_ACT_FILES = {
+  '015YZ06': {
+    install: 'templates/015YZ06/АКТ Установки 015YZ06.docx',
+    defect: 'templates/015YZ06/АКТ Дефектный 015YZ06.docx'
+  },
+  '028YF06': {
+    install: 'templates/028YF06/АКТ Установки 028YF06.docx',
+    defect: 'templates/028YF06/АКТ Дефектный 028YF06.docx'
+  },
+  '104BCR02': {
+    install: 'templates/104BCR02/АКТ Установки 104BCR02.docx',
+    defect: 'templates/104BCR02/АКТ Дефектный 104BCR02.docx'
+  },
+  '105YX06': {
+    install: 'templates/105YX06/АКТ Установки 105YX06.docx',
+    defect: 'templates/105YX06/АКТ Дефектный 105YX06.docx'
+  },
+  '328BUE02': {
+    install: 'templates/328BUE02/АКТ Установки 328BUE02.docx',
+    defect: 'templates/328BUE02/АКТ Дефектный 328BUE02.docx'
+  },
+  '364BH06': {
+    install: 'templates/364BH06/АКТ Установки 364BH06.docx',
+    defect: 'templates/364BH06/АКТ Дефектный 364BH06.docx'
+  },
+  '380AFP01': {
+    install: 'templates/380AFP01/АКТ Установки 380AFP01.docx',
+    defect: 'templates/380AFP01/АКТ Дефектный 380AFP01.docx'
+  },
+  '389BEC13': {
+    install: 'templates/389BEC13/АКТ Установки 389BEC13.docx',
+    defect: 'templates/389BEC13/АКТ Дефектный 389BEC13.docx'
+  },
+  '396BD06': {
+    install: 'templates/396BD06/АКТ Установки 396BD06.docx',
+    defect: 'templates/396BD06/АКТ Дефектный 396BD06.docx'
+  },
+  '397BD06': {
+    install: 'templates/397BD06/АКТ Установки 397BD06.docx',
+    defect: 'templates/397BD06/АКТ Дефектный 397BD06.docx'
+  },
+  '399BD06': {
+    install: 'templates/399BD06/АКТ Установки 399BD06.docx',
+    defect: 'templates/399BD06/АКТ Дефектный 399BD06.docx'
+  },
+  '401BD06': {
+    install: 'templates/401BD06/АКТ Установки 401BD06.docx',
+    defect: 'templates/401BD06/АКТ Дефектный 401BD06.docx'
+  },
+  '618AQM06': {
+    install: 'templates/618AQM06/АКТ Установки 618AQM06.docx',
+    defect: 'templates/618AQM06/АКТ Дефектный 618AQM06.docx'
+  },
+  '645BD06': {
+    install: 'templates/645BD06/АКТ Установки 645BD06.docx',
+    defect: 'templates/645BD06/АКТ Дефектный 645BD06.docx'
+  },
+  '835BF06': {
+    install: 'templates/835BF06/АКТ Установки 835BF06.docx',
+    defect: 'templates/835BF06/АКТ Дефектный 835BF06.docx'
+  },
+  '933BMT02': {
+    install: 'templates/933BMT02/АКТ Установки 933BMT02.docx',
+    defect: 'templates/933BMT02/АКТ Дефектный 933BMT02.docx'
+  },
+  '984BCR02': {
+    install: 'templates/984BCR02/АКТ Установки 984BCR02.docx',
+    defect: 'templates/984BCR02/АКТ Дефектный 984BCR02.docx'
+  }
+};
+
 let users = [];
 let employees = [];
 let vehicles = [];
@@ -704,6 +775,49 @@ function openVehicleDetailModal(id) {
   document.getElementById('vehDetailYear').textContent = v.year ? String(v.year) : 'Не указан';
   document.getElementById('vehDetailTanks').textContent = v.tanksCount ? `${v.tanksCount} шт.` : 'Не указано';
 
+  const installBtn = document.getElementById('vehDownloadInstallActBtn');
+  if (installBtn) {
+    const path = getVehicleActPath(v.plateNumber, 'install');
+    installBtn.disabled = !path;
+    installBtn.onclick = () => downloadVehicleActFile(v, 'install');
+  }
+
+  const defectBtn = document.getElementById('vehDownloadDefectActBtn');
+  if (defectBtn) {
+    const path = getVehicleActPath(v.plateNumber, 'defect');
+    defectBtn.disabled = !path;
+    defectBtn.onclick = () => downloadVehicleActFile(v, 'defect');
+  }
+
+  function getVehicleActPath(plateNumber, type) {
+  const key = String(plateNumber || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const entry = VEHICLE_ACT_FILES[key];
+  if (entry && entry[type]) return entry[type];
+  if (!key) return null;
+  const title = type === 'install' ? 'АКТ Установки' : 'АКТ Дефектный';
+  return `templates/${key}/${title} ${key}.docx`;
+}
+
+function downloadVehicleActFile(vehicle, type) {
+  const path = getVehicleActPath(vehicle?.plateNumber, type);
+  if (!path) {
+    alert('У автомобиля не указан госномер.');
+    return;
+  }
+
+  const encodedPath = path
+    .split('/')
+    .map(part => encodeURIComponent(part))
+    .join('/');
+
+  const link = document.createElement('a');
+  link.href = encodedPath;
+  link.download = path.split('/').pop();
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
   const canEdit = canEditData();
   const adminActions = document.getElementById('vehDetailAdminActions');
   adminActions.classList.toggle('hidden', !canEdit);
@@ -721,6 +835,8 @@ function openVehicleDetailModal(id) {
 
   document.getElementById('vehicleDetailModal').classList.remove('hidden');
 }
+
+
 
 function closeVehicleDetailModal() {
   document.getElementById('vehicleDetailModal').classList.add('hidden');
