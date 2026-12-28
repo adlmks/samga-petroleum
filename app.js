@@ -82,7 +82,12 @@ function escapeHtml(str) {
 }
 
 function createIdPlaceholder(name, division) {
-  const color = division === 'SAMGA' ? '#7dd3fc' : '#93c5fd';
+  const color = division === 'SAMGA'
+    ? '#7dd3fc'
+    : division === 'AZIMUT'
+      ? '#93c5fd'
+      : '#cbd5e1';
+
   const initials = (name || 'SP')
     .split(' ')
     .slice(0, 2)
@@ -348,7 +353,7 @@ function initApp() {
 
   const nextTab =
     ((activeTab === 'users' || activeTab === 'logs') && !canManage) ||
-    (activeTab === 'vehicles' && !canSeeVehicles)
+      (activeTab === 'vehicles' && !canSeeVehicles)
       ? 'monitoring'
       : activeTab;
 
@@ -473,11 +478,16 @@ function updateKpi() {
     ? (employees.reduce((s, e) => s + Number(e.daysWorked || 0), 0) / total).toFixed(1)
     : 0;
 
-  document.getElementById('kpiTotal').textContent = total;
-  document.getElementById('kpiSamga').textContent = samga;
-  document.getElementById('kpiAzimut').textContent = azimut;
-  document.getElementById('kpiFullPpe').textContent = fullPpe;
-  document.getElementById('kpiAvgDays').textContent = avgDays;
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  setText('kpiTotal', total);
+  setText('kpiSamga', samga);
+  setText('kpiAzimut', azimut);
+  setText('kpiFullPpe', fullPpe);
+  setText('kpiAvgDays', avgDays);
 }
 
 function ppeBadge(label, ok, size = '') {
@@ -501,7 +511,9 @@ function renderEmployees() {
   tbody.innerHTML = list.map(emp => {
     const divClass = emp.division === 'SAMGA'
       ? 'bg-sky-50 text-sky-800 border-sky-200'
-      : 'bg-indigo-50/80 text-indigo-800 border-indigo-200';
+      : emp.division === 'AZIMUT'
+        ? 'bg-indigo-50/80 text-indigo-800 border-indigo-200'
+        : 'bg-slate-100 text-slate-700 border-slate-200';
     const wagonLabel = emp.wagonNumber
       ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${escapeHtml(emp.wagonNumber)}</span>`
       : `<span class="text-xs text-[#8fa5bc]">Не указан</span>`;
