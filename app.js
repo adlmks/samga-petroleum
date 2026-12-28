@@ -473,6 +473,7 @@ function updateKpi() {
   const total = employees.length;
   const samga = employees.filter(e => e.division === 'SAMGA').length;
   const azimut = employees.filter(e => e.division === 'AZIMUT').length;
+  const visitors = employees.filter(e => e.division === 'Посетитель').length;
   const fullPpe = employees.filter(e => e.uniform && e.boots && e.hat).length;
   const avgDays = total
     ? (employees.reduce((s, e) => s + Number(e.daysWorked || 0), 0) / total).toFixed(1)
@@ -486,6 +487,7 @@ function updateKpi() {
   setText('kpiTotal', total);
   setText('kpiSamga', samga);
   setText('kpiAzimut', azimut);
+  setText('kpiVisitor', visitors);
   setText('kpiFullPpe', fullPpe);
   setText('kpiAvgDays', avgDays);
 }
