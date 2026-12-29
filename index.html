@@ -15,17 +15,34 @@
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/modals.css" />
+  <link rel="stylesheet" href="css/login-animation.css" />
 </head>
 
 <body class="bg-[#f3f7fb] text-[#1e334a] min-h-screen antialiased">
 
   <!-- ==================== ЭКРАН АВТОРИЗАЦИИ ==================== -->
   <div id="loginView"
-    class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#dceaf7] via-[#edf4fa] to-[#cfe2f3]">
+    class="relative overflow-hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#dceaf7] via-[#edf4fa] to-[#cfe2f3]">
+    <!-- Анимированный фон позади карточки -->
+    <div class="area" aria-hidden="true">
+      <ul class="circles">
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+      </ul>
+    </div>
+
     <div
-      class="w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-[#d8e3ef] overflow-hidden">
-      <div class="bg-[#3b6998] px-6 sm:px-8 py-6 sm:py-7 text-white relative overflow-hidden">
-        <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-200/25 rounded-full blur-2xl"></div>
+      class="relative z-10 w-full max-w-md bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-[#d8e3ef] overflow-hidden">
+      <div class="login-header-glow bg-[#3b6998] px-6 sm:px-8 py-6 sm:py-7 text-white relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-32 h-32 bg-sky-200/25 rounded-full blur-2xl pointer-events-none"></div>
         <div class="flex items-center gap-3 relative z-10">
           <div
             class="hidden sm:flex w-11 h-11 rounded-xl bg-[#dbeafe] items-center justify-center text-[#17324d] font-extrabold text-xl shadow-sm shrink-0">
@@ -54,9 +71,10 @@
         <div id="loginError"
           class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
 
-        <button type="submit"
-          class="w-full py-2.5 px-4 bg-[#4f83b5] hover:bg-[#3f71a1] text-white font-bold rounded-xl shadow-sm transition cursor-pointer">
-          Войти в систему
+        <button id="loginSubmitBtn" type="submit"
+          class="login-submit-btn w-full py-2.5 px-4 bg-[#4f83b5] hover:bg-[#3f71a1] text-white font-bold rounded-xl shadow-sm transition cursor-pointer flex items-center justify-center gap-2.5 disabled:opacity-80 disabled:cursor-not-allowed">
+          <span class="btn-spinner hidden" aria-hidden="true"></span>
+          <span class="btn-label">Войти в систему</span>
         </button>
       </form>
     </div>
@@ -113,7 +131,8 @@
     </header>
 
     <!-- Контейнер вкладок (подгружается из partials/*.html) -->
-    <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6"></main>
+    <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+    </main>
   </div>
 
   <!-- Контейнер модальных окон (подгружается из partials/modals.html) -->
@@ -130,6 +149,7 @@
   <script src="js/users.js?v=8"></script>
   <script src="js/logs.js?v=8"></script>
   <script src="js/app.js?v=8"></script>
+
 </body>
 
 </html>

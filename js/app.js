@@ -60,8 +60,78 @@ function renderStats() {
   updateVehicleKpi();
 }
 
-function attemptLogin(id, pass) {
+function initLoginHeaderGlow() {
+  const header = document.querySelector('.login-header-glow');
+  if (!header) return;
+
+  let rafId = null;
+  let nextX = 0;
+  let nextY = 0;
+
+  const updateGlow = () => {
+    header.style.setProperty('--glow-x', `${nextX}px`);
+    header.style.setProperty('--glow-y', `${nextY}px`);
+    rafId = null;
+  };
+
+  header.addEventListener('pointerenter', (e) => {
+    const rect = header.getBoundingClientRect();
+    nextX = e.clientX - rect.left;
+    nextY = e.clientY - rect.top;
+    updateGlow();
+    header.style.setProperty('--glow-opacity', '1');
+  });
+
+  header.addEventListener('pointermove', (e) => {
+    const rect = header.getBoundingClientRect();
+    nextX = e.clientX - rect.left;
+    nextY = e.clientY - rect.top;
+    if (!rafId) {
+      rafId = requestAnimationFrame(updateGlow);
+    }
+  });
+
+  header.addEventListener('pointerleave', () => {
+    header.style.setProperty('--glow-opacity', '0');
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initLoginHeaderGlow);
+
+function setLoginButtonLoading(isLoading, loadingText = 'Входим...') {
+  const btn = document.getElementById('loginSubmitBtn');
+  if (!btn) return;
+
+  const label = btn.querySelector('.btn-label');
+  if (label && !btn.dataset.defaultLabel) {
+    btn.dataset.defaultLabel = label.textContent.trim();
+  }
+
+  btn.disabled = isLoading;
+  btn.setAttribute('aria-busy', String(isLoading));
+  btn.classList.toggle('is-loading', isLoading);
+
+  if (label) {
+    label.textContent = isLoading ? loadingText : (btn.dataset.defaultLabel || 'Войти в систему');
+  }
+}
+
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function attemptLogin(id, pass) {
   const errEl = document.getElementById('loginError');
+
+  // Даём браузеру отрисовать состояние загрузки и выдерживаем короткую паузу
+  await delay(400);
+
+  if (!Array.isArray(users) || users.length === 0) {
+    await loadData();
+  }
+
   const found = users.find(u => u.id === id && u.password === pass);
   if (!found) {
     errEl.textContent = 'Неверный ID или пароль.';
@@ -77,6 +147,7 @@ function attemptLogin(id, pass) {
 function logout() {
   currentUser = null;
   localStorage.removeItem(SESSION_KEY);
+  setLoginButtonLoading(false);
   document.getElementById('appView').classList.add('hidden');
   document.getElementById('loginView').classList.remove('hidden');
 }
@@ -153,6 +224,7 @@ function initApp() {
   }
 
   if (!currentUser) {
+    setLoginButtonLoading(false);
     document.getElementById('loginView').classList.remove('hidden');
     document.getElementById('appView').classList.add('hidden');
     return;
@@ -194,13 +266,27 @@ async function startApp() {
   bindEmployeeEvents();
   bindVehicleEvents();
   bindUserEvents();
-  document.getElementById('loginForm')?.addEventListener('submit', function (e) {
+
+  document.getElementById('loginForm')?.addEventListener('submit', async function (e) {
     e.preventDefault();
-    attemptLogin(
-      document.getElementById('loginId').value.trim(),
-      document.getElementById('loginPassword').value.trim()
-    );
+    const id = document.getElementById('loginId').value.trim();
+    const pass = document.getElementById('loginPassword').value.trim();
+
+    setLoginButtonLoading(true, 'Входим...');
+    try {
+      await attemptLogin(id, pass);
+    } catch (err) {
+      console.error('Ошибка входа:', err);
+      const errEl = document.getElementById('loginError');
+      if (errEl) {
+        errEl.textContent = 'Ошибка соединения при входе. Попробуйте ещё раз.';
+        errEl.classList.remove('hidden');
+      }
+    } finally {
+      setLoginButtonLoading(false);
+    }
   });
+
   await loadData();
   initApp();
 }

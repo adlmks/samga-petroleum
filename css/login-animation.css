@@ -1,0 +1,122 @@
+/* ==================== СВЕЧЕНИЕ ЗА КУРСОРОМ В ШАПКЕ ЛОГИНА ==================== */
+.login-header-glow {
+  --glow-x: 50%;
+  --glow-y: 50%;
+  --glow-opacity: 0;
+}
+
+.login-header-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: var(--glow-opacity);
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    220px circle at var(--glow-x) var(--glow-y),
+    rgba(219, 234, 254, 0.36),
+    rgba(125, 211, 252, 0.14) 45%,
+    transparent 75%
+  );
+  will-change: opacity, background;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-header-glow::before {
+    transition: none;
+    opacity: 0;
+  }
+}
+
+/* ==================== АНИМАЦИЯ ФОНА СТРАНИЦЫ ЛОГИНА ==================== */
+.area {
+  background: linear-gradient(135deg, #27496d 0%, #3b6998 55%, #6b9ac4 100%);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.circles {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.circles li {
+  position: absolute;
+  display: block;
+  list-style: none;
+  border-radius: 20px;
+  width: 15px;
+  height: 15px;
+  background: rgba(219, 234, 254, 0.16);
+  animation: animate 25s linear infinite;
+  bottom: -150px;
+  will-change: transform, opacity;
+}
+
+.circles li:nth-child(1)  { left: 25%; width: 60px;  height: 60px;  animation-delay: 0s; }
+.circles li:nth-child(2)  { left: 10%; width: 15px;  height: 15px;  animation-delay: 2s;   animation-duration: 12s; }
+.circles li:nth-child(3)  { left: 70%; width: 15px;  height: 15px;  animation-delay: 4s; }
+.circles li:nth-child(4)  { left: 40%; width: 50px;  height: 50px;  animation-delay: 0s;   animation-duration: 18s; }
+.circles li:nth-child(5)  { left: 65%; width: 15px;  height: 15px;  animation-delay: 0s; }
+.circles li:nth-child(6)  { left: 75%; width: 80px;  height: 80px;  animation-delay: 3s; }
+.circles li:nth-child(7)  { left: 35%; width: 120px; height: 120px; animation-delay: 6s; }
+.circles li:nth-child(8)  { left: 50%; width: 25px;  height: 25px;  animation-delay: 15s; }
+.circles li:nth-child(9)  { left: 20%; width: 15px;  height: 15px;  animation-delay: 2s; }
+.circles li:nth-child(10) { left: 85%; width: 150px; height: 150px; animation-delay: 0.5s; animation-duration: 11s; }
+
+@keyframes animate {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circles li {
+    animation: none;
+    opacity: 0.35;
+    bottom: 10%;
+  }
+}
+
+/* ==================== АНИМАЦИЯ ЗАГРУЗКИ НА КНОПКЕ ЛОГИНА ==================== */
+.login-submit-btn.is-loading .btn-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 9999px;
+  animation: loginBtnSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+.login-submit-btn.is-loading {
+  background-color: #3f71a1;
+}
+
+@keyframes loginBtnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-submit-btn.is-loading .btn-spinner {
+    animation: none;
+    border-top-color: rgba(255, 255, 255, 0.85);
+  }
+}
