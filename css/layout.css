@@ -1,0 +1,36 @@
+/* Вкладки навигации в шапке */
+.nav-tab {
+  color: #dce9f5;
+}
+.nav-tab:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.nav-tab.active {
+  color: #17324d;
+  background-color: #dbeafe;
+  box-shadow: 0 1px 2px rgba(15, 38, 66, 0.12);
+}
+
+/* KPI карточки */
+.kpi-card {
+  background-color: #ffffff;
+  border: 1px solid #d8e3ef;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 4px 14px -6px rgba(44, 82, 122, 0.08);
+}
+
+@media (max-width: 1024px) {
+  .kpi-card {
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  table th,
+  table td {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+}

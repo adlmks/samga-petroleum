@@ -1,0 +1,30 @@
+      <!-- ===== ВКЛАДКА: УПРАВЛЕНИЕ ДОСТУПАМИ (АДМИН) ===== -->
+      <section id="usersSection" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-[#1e334a]">Управление доступами (ID и пароли)</h2>
+            <p class="text-sm text-[#5b7694]">Создавайте учетные записи для входа сотрудников и наблюдателей</p>
+          </div>
+          <button onclick="openUserModal()"
+            class="px-4 py-2 rounded-xl bg-[#4f83b5] hover:bg-[#3f71a1] text-white text-sm font-bold shadow-sm transition cursor-pointer">
+            + Выдать новый доступ
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-[#d8e3ef] overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#f4f8fc] border-b border-[#d8e3ef] text-xs uppercase tracking-wider text-[#5b7694]">
+                  <th class="py-3.5 px-4 font-semibold">ID для входа</th>
+                  <th class="py-3.5 px-4 font-semibold">Пароль</th>
+                  <th class="py-3.5 px-4 font-semibold">Имя / Описание</th>
+                  <th class="py-3.5 px-4 font-semibold">Роль</th>
+                  <th class="py-3.5 px-4 font-semibold text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-[#ebf1f7] text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>

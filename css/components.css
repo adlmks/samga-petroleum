@@ -1,0 +1,110 @@
+/* Компактные фильтры в нижнем ряду панели */
+.inline-filter {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: transparent;
+  border: none;
+  color: #4a6582;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.25rem 1.15rem 0.25rem 0.15rem;
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b7694' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.1rem center;
+  border-radius: 0.5rem;
+  transition: color 0.15s, background-color 0.15s;
+}
+.inline-filter:hover {
+  color: #1e334a;
+  background-color: #f1f6fb;
+}
+
+/* Поля форм */
+.form-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #2c4966;
+  margin-bottom: 0.35rem;
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid #c7d7e8;
+  background-color: #f9fcff;
+  color: #1e334a;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.form-input:focus {
+  background-color: #ffffff;
+  border-color: #5b8ec2;
+  box-shadow: 0 0 0 3px rgba(91, 142, 194, 0.18);
+}
+
+/* Чекбоксы СИЗ */
+.ppe-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #c7d7e8;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #27425d;
+  background-color: #f8fbfe;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.ppe-checkbox:hover {
+  background-color: #eef5fc;
+  border-color: #9ec0e0;
+}
+
+.wagon-pill-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231e334a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+}
+
+/* Кнопки скачивания актов Word */
+.word-act-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid #c8d8e8;
+  background-color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e334a;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.word-act-btn:hover {
+  background-color: #eef5fc;
+  border-color: rgba(43, 87, 154, 0.6);
+  color: #1f4277;
+  box-shadow: 0 1px 3px rgba(43, 87, 154, 0.12);
+}
+.word-act-btn:hover img {
+  filter: drop-shadow(0 0 5px rgba(43, 87, 154, 0.45));
+}
+
+@media (max-width: 640px) {
+  .inline-filter {
+    font-size: 0.8125rem;
+    padding: 0.25rem 1rem 0.25rem 0.25rem;
+  }
+}

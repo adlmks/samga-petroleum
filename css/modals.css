@@ -1,0 +1,70 @@
+/* Модальные окна */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(27, 52, 79, 0.38);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+}
+
+.modal-box {
+  background-color: #ffffff;
+  border: 1px solid #d8e3ef;
+  border-radius: 1rem;
+  width: 100%;
+  box-shadow: 0 24px 48px -14px rgba(27, 52, 79, 0.22);
+  overflow: hidden;
+  animation: modalIn 0.18s ease-out;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes pinSuccessPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+.pin-shake {
+  animation: pinShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.pin-success {
+  animation: pinSuccessPulse 0.38s ease-out;
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0.5rem;
+    overscroll-behavior: contain;
+  }
+
+  .modal-box {
+    max-height: 92vh;
+    border-radius: 1rem 1rem 0.75rem 0.75rem;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
