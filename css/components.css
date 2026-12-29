@@ -102,6 +102,16 @@
   filter: drop-shadow(0 0 5px rgba(43, 87, 154, 0.45));
 }
 
+.copy-icon-btn.is-copied {
+  border-color: #86efac;
+  background-color: #ecfdf5;
+}
+
+.copy-icon-btn.is-copied img {
+  transform: scale(0.9);
+  opacity: 0.75;
+}
+
 @media (max-width: 640px) {
   .inline-filter {
     font-size: 0.8125rem;

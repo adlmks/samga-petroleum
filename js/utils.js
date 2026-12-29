@@ -273,3 +273,73 @@ function resolvePhoneWarnModal(confirmed) {
   document.getElementById('phoneWarnModal')?.classList.add('hidden');
   if (resolver) resolver(Boolean(confirmed));
 }
+
+async function copyTextToClipboard(text) {
+  const value = String(text ?? '').trim();
+  if (!value || ['—', 'Не указан', 'Не указано', 'Не привязана'].includes(value)) {
+    return false;
+  }
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch (_) {
+    // Fallback ниже
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = value;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } finally {
+    document.body.removeChild(textarea);
+  }
+  return copied;
+}
+
+function initCopyTargetButtons() {
+  if (document._copyTargetBound) return;
+  document._copyTargetBound = true;
+
+  document.addEventListener('click', async (event) => {
+    const btn = event.target.closest('[data-copy-target]');
+    if (!btn) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const targetId = btn.getAttribute('data-copy-target');
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    const rawValue = (btn.dataset.copyValue ?? targetEl?.textContent ?? '').trim();
+
+    const ok = await copyTextToClipboard(rawValue);
+    if (!ok) {
+      if (typeof showToast === 'function') showToast('Нет данных для копирования');
+      return;
+    }
+
+    btn.classList.add('is-copied');
+    clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn.classList.remove('is-copied');
+    }, 1100);
+
+    if (typeof showToast === 'function') {
+      showToast(`Скопировано: ${rawValue}`);
+    }
+  });
+}
+
+initCopyTargetButtons();
+document.addEventListener('DOMContentLoaded', initCopyTargetButtons);

@@ -150,15 +150,17 @@ function renderEmployees() {
   const tbody = document.getElementById('employeeTableBody');
   tbody.innerHTML = list.map(emp => {
     const divClass = getDivisionBadgeClass(emp.division);
+    const safeId = encodeURIComponent(String(emp.id));
     const wagonLabel = emp.wagonNumber
       ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${escapeHtml(emp.wagonNumber)}</span>`
       : `<span class="text-xs text-[#8fa5bc]">Не указан</span>`;
 
     return `
-      <tr class="hover:bg-sky-50/40 transition">
+      <tr onclick="openEmployeeDetailsModal(decodeURIComponent('${safeId}'))"
+        class="hover:bg-sky-50/40 transition cursor-pointer">
         <td class="py-3 px-4">
           <div class="flex items-center gap-3">
-            <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
+            <img src="${emp.photo}" alt="ID" onclick="event.stopPropagation(); openPhotoModal(decodeURIComponent('${safeId}'))"
               class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
             <div class="font-semibold text-[#1e334a]">${escapeHtml(emp.name)}</div>
           </div>
@@ -172,9 +174,9 @@ function renderEmployees() {
         <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.arrivalDate)}</td>
         <td class="py-3 px-4">
           <div class="flex items-center gap-2">
-            ${canEdit ? `<button onclick="changeDays('${emp.id}', -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
+            ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
             <span class="font-bold text-[#1e334a] min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
-            ${canEdit ? `<button onclick="changeDays('${emp.id}', 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+            ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
           </div>
         </td>
         <td class="py-3 px-4">
@@ -186,8 +188,8 @@ function renderEmployees() {
         </td>
         ${canEdit ? `
         <td class="py-3 px-4 text-right whitespace-nowrap">
-          <button onclick="openEmployeeModal('${emp.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-          <button onclick="deleteEmployee('${emp.id}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
+          <button onclick="event.stopPropagation(); openEmployeeModal(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+          <button onclick="event.stopPropagation(); deleteEmployee(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
         </td>` : ''}
       </tr>
     `;
@@ -196,10 +198,12 @@ function renderEmployees() {
   const cards = document.getElementById('cardsContainer');
   cards.innerHTML = list.map(emp => {
     const divClass = getDivisionBadgeClass(emp.division);
+    const safeId = encodeURIComponent(String(emp.id));
     return `
-      <div class="bg-white rounded-2xl border border-[#d8e3ef] p-4 shadow-sm flex flex-col gap-3">
+      <div onclick="openEmployeeDetailsModal(decodeURIComponent('${safeId}'))"
+        class="bg-white rounded-2xl border border-[#d8e3ef] p-4 shadow-sm flex flex-col gap-3 cursor-pointer transition hover:shadow-md hover:border-[#9eb9d6]">
         <div class="flex items-start gap-3">
-          <img src="${emp.photo}" alt="ID" onclick="openPhotoModal('${emp.id}')"
+          <img src="${emp.photo}" alt="ID" onclick="event.stopPropagation(); openPhotoModal(decodeURIComponent('${safeId}'))"
             class="w-20 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0" />
           <div class="min-w-0">
             <h4 class="font-bold text-[#1e334a] text-sm truncate">${escapeHtml(emp.name)}</h4>
@@ -214,9 +218,9 @@ function renderEmployees() {
           <div class="flex items-center justify-between pt-1">
             <span class="font-semibold">Отработано в месяце:</span>
             <div class="flex items-center gap-1.5">
-              ${canEdit ? `<button onclick="changeDays('${emp.id}', -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
+              ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
               <span class="font-bold text-[#1e334a]">${emp.daysWorked} дн.</span>
-              ${canEdit ? `<button onclick="changeDays('${emp.id}', 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+              ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
             </div>
           </div>
         </div>
@@ -227,8 +231,8 @@ function renderEmployees() {
         </div>
         ${canEdit ? `
         <div class="flex gap-2 pt-2 border-t border-[#ebf1f7]">
-          <button onclick="openEmployeeModal('${emp.id}')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
-          <button onclick="deleteEmployee('${emp.id}')" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
+          <button onclick="event.stopPropagation(); openEmployeeModal(decodeURIComponent('${safeId}'))" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
+          <button onclick="event.stopPropagation(); deleteEmployee(decodeURIComponent('${safeId}'))" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
         </div>` : ''}
       </div>
     `;
@@ -321,6 +325,65 @@ function openEmployeeModal(id = null) {
 
 function closeEmployeeModal() {
   document.getElementById('employeeModal').classList.add('hidden');
+}
+
+function openEmployeeDetailsModal(empId) {
+  const emp = employees.find(e => String(e.id) === String(empId));
+  const modal = document.getElementById('employeeDetailModal');
+  if (!emp || !modal) return;
+
+  document.getElementById('empDetailTitle').textContent = emp.name || 'Без имени';
+  document.getElementById('empDetailPhone').textContent = emp.phone || '—';
+  document.getElementById('empDetailWagon').textContent = emp.wagonNumber ? `Вагон ${emp.wagonNumber}` : 'Не указан';
+  document.getElementById('empDetailArrival').textContent = emp.arrivalDate || '—';
+  document.getElementById('empDetailDays').textContent = `${emp.daysWorked ?? 0} дн.`;
+  document.getElementById('empDetailGroup').textContent = emp.group || '';
+  document.getElementById('empDetailSubline').textContent = `ID: ${emp.id}`;
+
+  const divEl = document.getElementById('empDetailDivision');
+  divEl.className = `inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${getDivisionBadgeClass(emp.division)}`;
+  divEl.textContent = emp.division || '—';
+
+  const photoEl = document.getElementById('empDetailPhoto');
+  photoEl.src = emp.photo || '';
+  photoEl.onclick = (e) => {
+    e.stopPropagation();
+    openPhotoModal(emp.id);
+  };
+
+  document.getElementById('empDetailPpe').innerHTML = [
+    ppeBadge('Одежда', emp.uniform, emp.uniformSize),
+    ppeBadge('Обувь', emp.boots, emp.bootsSize),
+    ppeBadge('Шапка', emp.hat)
+  ].join('');
+
+  const adminActions = document.getElementById('empDetailAdminActions');
+  const canEdit = typeof canEditData === 'function' ? canEditData() : false;
+  adminActions.classList.toggle('hidden', !canEdit);
+
+  if (canEdit) {
+    document.getElementById('empDetailEditBtn').onclick = () => {
+      closeEmployeeDetailModal();
+      openEmployeeModal(emp.id);
+    };
+    document.getElementById('empDetailDeleteBtn').onclick = () => {
+      closeEmployeeDetailModal();
+      deleteEmployee(emp.id);
+    };
+  }
+
+  modal.classList.remove('hidden');
+}
+
+function closeEmployeeDetailModal() {
+  document.getElementById('employeeDetailModal')?.classList.add('hidden');
+}
+
+function closeEmployeeDetailsModal() {
+  const modal = document.getElementById('employeeDetailsModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
 }
 
 function handlePhotoUpload(e) {
