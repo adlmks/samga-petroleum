@@ -1,7 +1,7 @@
 async function loadPartials() {
   const main = document.getElementById('appMain');
   const modalsRoot = document.getElementById('modalsRoot');
-  const sections = ['employees', 'vehicles', 'users', 'logs'];
+  const sections = ['employees', 'vehicles', 'timesheet', 'users', 'logs'];
 
   const sectionHtml = await Promise.all(
     sections.map(name => fetch(`partials/${name}.html`).then(r => r.text()))
@@ -153,21 +153,31 @@ function logout() {
 }
 
 function switchTab(tab) {
-  if ((tab === 'users' || tab === 'logs') && !canManageUsers()) tab = 'monitoring';
-  if (tab === 'vehicles' && !canViewVehicles()) tab = 'monitoring';
-  activeTab = tab;
+  // Секции
+  document.getElementById('monitoringSection')?.classList.toggle('hidden', tab !== 'monitoring');
+  document.getElementById('vehiclesSection')?.classList.toggle('hidden', tab !== 'vehicles');
+  document.getElementById('timesheetSection')?.classList.toggle('hidden', tab !== 'timesheet');
+  document.getElementById('usersSection')?.classList.toggle('hidden', tab !== 'users');
+  document.getElementById('logsSection')?.classList.toggle('hidden', tab !== 'logs');
 
-  document.getElementById('monitoringSection').classList.toggle('hidden', tab !== 'monitoring');
-  document.getElementById('vehiclesSection').classList.toggle('hidden', tab !== 'vehicles');
-  document.getElementById('usersSection').classList.toggle('hidden', tab !== 'users');
-  document.getElementById('logsSection').classList.toggle('hidden', tab !== 'logs');
+  // Подсветка активной кнопки (белый фон через класс .active)
+  document.getElementById('tabMonitoring')?.classList.toggle('active', tab === 'monitoring');
+  document.getElementById('tabVehicles')?.classList.toggle('active', tab === 'vehicles');
+  document.getElementById('tabTimesheet')?.classList.toggle('active', tab === 'timesheet');
+  document.getElementById('tabUsers')?.classList.toggle('active', tab === 'users');
+  document.getElementById('tabLogs')?.classList.toggle('active', tab === 'logs');
 
-  document.getElementById('tabMonitoring').classList.toggle('active', tab === 'monitoring');
-  document.getElementById('tabVehicles').classList.toggle('active', tab === 'vehicles');
-  document.getElementById('tabUsers').classList.toggle('active', tab === 'users');
-  document.getElementById('tabLogs').classList.toggle('active', tab === 'logs');
+  // Отрисовка нужной вкладки
+  if (tab === 'monitoring' && typeof renderEmployees === 'function') renderEmployees();
+  if (tab === 'vehicles' && typeof renderVehicles === 'function') renderVehicles();
+  if (tab === 'timesheet' && typeof renderTimesheet === 'function') renderTimesheet();
+  if (tab === 'users' && typeof renderUsers === 'function') renderUsers();
+  if (tab === 'logs' && typeof renderLogs === 'function') renderLogs();
 
-  if (tab === 'logs') refreshLogs();
+  if (tab === 'logs') {
+    if (typeof refreshLogs === 'function') refreshLogs();
+    else if (typeof renderLogs === 'function') renderLogs();
+  }
 }
 
 function setViewMode(mode) {
@@ -247,6 +257,13 @@ function initApp() {
   document.getElementById('actionsHeader').classList.toggle('hidden', !canEdit);
   document.getElementById('addVehicleBtn').classList.toggle('hidden', !canEdit);
   document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !canEdit);
+
+  if (canManage) {
+    renderUsers();
+    loadAuditLogs().then(() => {
+      if (activeTab === 'logs') renderLogs();
+    });
+  }
 
   const nextTab =
     ((activeTab === 'users' || activeTab === 'logs') && !canManage) ||

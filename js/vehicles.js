@@ -100,19 +100,6 @@ function renderVehicles() {
   }).join('');
 }
 
-function setCopyTargetValue(targetId, value) {
-  const btn = document.querySelector(`[data-copy-target="${targetId}"]`);
-  if (!btn) return;
-  const clean = value == null ? '' : String(value).trim();
-  if (clean) {
-    btn.dataset.copyValue = clean;
-    btn.classList.remove('opacity-40', 'pointer-events-none');
-  } else {
-    delete btn.dataset.copyValue;
-    btn.classList.add('opacity-40', 'pointer-events-none');
-  }
-}
-
 function openVehicleDetailModal(id) {
   if (!canViewVehicles()) return;
   const v = vehicles.find(x => String(x.id) === String(id));
@@ -125,13 +112,6 @@ function openVehicleDetailModal(id) {
   document.getElementById('vehDetailCard').textContent = v.fuelCard || 'Не привязана';
   document.getElementById('vehDetailYear').textContent = v.year ? String(v.year) : 'Не указан';
   document.getElementById('vehDetailTanks').textContent = v.tanksCount ? `${v.tanksCount} шт.` : 'Не указано';
-
-  setCopyTargetValue('vehDetailPlate', v.plateNumber);
-  setCopyTargetValue('vehDetailFuel', v.fuelType);
-  setCopyTargetValue('vehDetailVin', v.vin);
-  setCopyTargetValue('vehDetailCard', v.fuelCard);
-  setCopyTargetValue('vehDetailYear', v.year);
-  setCopyTargetValue('vehDetailTanks', v.tanksCount);
 
   const installBtn = document.getElementById('vehDownloadInstallActBtn');
   if (installBtn) {

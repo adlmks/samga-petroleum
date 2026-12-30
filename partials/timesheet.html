@@ -1,0 +1,72 @@
+<section id="timesheetSection" class="hidden space-y-4">
+  <!-- Верхняя панель: заголовок, выбор листа/месяца и действия -->
+  <div class="bg-white rounded-2xl border border-[#d8e3ef] p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <div class="text-[11px] uppercase tracking-wider font-bold text-[#5b7694]">Табель СП Малдыбай 3D-2D</div>
+      <h2 class="text-xl font-bold text-[#1e334a]">Табель учёта рабочего времени</h2>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Переключатель SAMGA / AZIMUT (ШФ) -->
+      <div class="inline-flex rounded-xl bg-[#eef4fa] p-1 border border-[#dce6f2]">
+        <button type="button" id="tsTabSamga" onclick="setTimesheetDivision('SAMGA')"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-[#1e334a] shadow-sm">
+          SAMGA
+        </button>
+        <button type="button" id="tsTabAzimut" onclick="setTimesheetDivision('AZIMUT')"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-[#5b7694] hover:text-[#1e334a]">
+          AZIMUT (ШФ)
+        </button>
+      </div>
+
+      <!-- Месяц / Год -->
+      <select id="tsMonthSelect" onchange="renderTimesheet()"
+        class="h-9 rounded-xl border border-[#c7d7e8] bg-[#f9fcff] px-3 text-xs font-semibold text-[#1e334a] outline-none focus:border-[#4f83b5]">
+        <option value="11">Декабрь</option>
+        <option value="0">Январь</option>
+        <option value="1">Февраль</option>
+        <option value="2">Март</option>
+        <option value="3">Апрель</option>
+        <option value="4">Май</option>
+        <option value="5">Июнь</option>
+        <option value="6">Июль</option>
+        <option value="7">Август</option>
+        <option value="8">Сентябрь</option>
+        <option value="9">Октябрь</option>
+        <option value="10">Ноябрь</option>
+      </select>
+
+      <input id="tsYearInput" type="number" value="2026" min="2024" max="2035" onchange="renderTimesheet()"
+        class="w-20 h-9 rounded-xl border border-[#c7d7e8] bg-[#f9fcff] px-3 text-xs font-semibold text-[#1e334a] outline-none focus:border-[#4f83b5]" />
+
+      <!-- Быстрый поиск -->
+      <input id="tsSearchInput" type="text" placeholder="Поиск по ФИО / должности..." oninput="renderTimesheet()"
+        class="w-52 h-9 rounded-xl border border-[#c7d7e8] bg-[#f9fcff] px-3 text-xs text-[#1e334a] outline-none focus:border-[#4f83b5]" />
+
+      <button type="button" onclick="exportTimesheetCsv()"
+        class="h-9 px-3.5 rounded-xl bg-[#eef4fa] hover:bg-[#e1ecf7] border border-[#c8d8e8] text-xs font-semibold text-[#27425d] cursor-pointer">
+        Экспорт CSV
+      </button>
+    </div>
+  </div>
+
+  <!-- Легенда статусов -->
+  <div class="flex flex-wrap items-center gap-3 text-xs text-[#4a6582] px-1">
+    <span class="font-semibold text-[#1e334a]">Клик по ячейке меняет статус:</span>
+    <span class="inline-flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">Р</span> Работа</span>
+    <span class="inline-flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 font-bold">К</span> Командировка</span>
+    <span class="inline-flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 font-bold">О</span> Отгул</span>
+    <span class="inline-flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold">УВ</span> Увольнение</span>
+    <span class="inline-flex items-center gap-1.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 font-bold">пусто</span> Нет данных</span>
+  </div>
+
+  <!-- Таблица табеля -->
+  <div class="bg-white rounded-2xl border border-[#d8e3ef] shadow-sm overflow-hidden">
+    <div class="overflow-x-auto max-h-[70vh]">
+      <table class="w-full border-collapse text-xs">
+        <thead id="tsTableHead" class="sticky top-0 z-20 bg-[#f4f8fc] text-[#1e334a]"></thead>
+        <tbody id="tsTableBody" class="divide-y divide-[#e8eff6]"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
