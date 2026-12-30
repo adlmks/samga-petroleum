@@ -3,11 +3,21 @@ async function loadPartials() {
   const modalsRoot = document.getElementById('modalsRoot');
   const sections = ['employees', 'vehicles', 'timesheet', 'users', 'logs'];
 
-  const sectionHtml = await Promise.all(
-    sections.map(name => fetch(`partials/${name}.html`).then(r => r.text()))
-  );
-  main.innerHTML = sectionHtml.join('\n');
-  modalsRoot.innerHTML = await fetch('partials/modals.html').then(r => r.text());
+  const fetchText = async path => {
+    const response = await fetch(path);
+    if (!response.ok) {
+      throw new Error(`Не удалось загрузить ${path} (HTTP ${response.status})`);
+    }
+    return response.text();
+  };
+
+  const [sectionHtml, modalsHtml] = await Promise.all([
+    Promise.all(sections.map(name => fetchText(`partials/${name}.html`))),
+    fetchText('partials/modals.html')
+  ]);
+
+  if (main) main.innerHTML = sectionHtml.join('\n');
+  if (modalsRoot) modalsRoot.innerHTML = modalsHtml;
 }
 
 async function loadData() {
@@ -75,7 +85,7 @@ function initLoginHeaderGlow() {
     rafId = null;
   };
 
-  header.addEventListener('pointerenter', (e) => {
+  header.addEventListener('pointerenter', e => {
     const rect = header.getBoundingClientRect();
     nextX = e.clientX - rect.left;
     nextY = e.clientY - rect.top;
@@ -83,7 +93,7 @@ function initLoginHeaderGlow() {
     header.style.setProperty('--glow-opacity', '1');
   });
 
-  header.addEventListener('pointermove', (e) => {
+  header.addEventListener('pointermove', e => {
     const rect = header.getBoundingClientRect();
     nextX = e.clientX - rect.left;
     nextY = e.clientY - rect.top;
@@ -121,7 +131,7 @@ function setLoginButtonLoading(isLoading, loadingText = 'Входим...') {
   }
 }
 
-const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function attemptLogin(id, pass) {
   const errEl = document.getElementById('loginError');
@@ -133,13 +143,16 @@ async function attemptLogin(id, pass) {
     await loadData();
   }
 
-  const found = users.find(u => u.id === id && u.password === pass);
+  const found = users.find(u => String(u.id) === String(id) && u.password === pass);
   if (!found) {
-    errEl.textContent = 'Неверный ID или пароль.';
-    errEl.classList.remove('hidden');
+    if (errEl) {
+      errEl.textContent = 'Неверный ID или пароль.';
+      errEl.classList.remove('hidden');
+    }
     return;
   }
-  errEl.classList.add('hidden');
+
+  errEl?.classList.add('hidden');
   currentUser = found;
   localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
   initApp();
@@ -148,12 +161,20 @@ async function attemptLogin(id, pass) {
 function logout() {
   currentUser = null;
   localStorage.removeItem(SESSION_KEY);
+  if (typeof ACTIVE_TAB_KEY !== 'undefined') {
+    localStorage.removeItem(ACTIVE_TAB_KEY);
+  }
   setLoginButtonLoading(false);
-  document.getElementById('appView').classList.add('hidden');
-  document.getElementById('loginView').classList.remove('hidden');
+  document.getElementById('appView')?.classList.add('hidden');
+  document.getElementById('loginView')?.classList.remove('hidden');
 }
 
 function switchTab(tab) {
+  activeTab = tab;
+  if (typeof ACTIVE_TAB_KEY !== 'undefined') {
+    localStorage.setItem(ACTIVE_TAB_KEY, activeTab);
+  }
+
   // Секции
   document.getElementById('monitoringSection')?.classList.toggle('hidden', tab !== 'monitoring');
   document.getElementById('vehiclesSection')?.classList.toggle('hidden', tab !== 'vehicles');
@@ -173,26 +194,34 @@ function switchTab(tab) {
   if (tab === 'vehicles' && typeof renderVehicles === 'function') renderVehicles();
   if (tab === 'timesheet' && typeof renderTimesheet === 'function') renderTimesheet();
   if (tab === 'users' && typeof renderUsers === 'function') renderUsers();
-  if (tab === 'logs' && typeof renderLogs === 'function') renderLogs();
-
   if (tab === 'logs') {
     if (typeof refreshLogs === 'function') refreshLogs();
     else if (typeof renderLogs === 'function') renderLogs();
   }
 }
 
-function setViewMode(mode) {
+function setViewMode(mode, shouldRender = true) {
   viewMode = mode === 'cards' ? 'cards' : 'table';
   localStorage.setItem(VIEW_MODE_KEY, viewMode);
 
   const isTable = viewMode === 'table';
-  document.getElementById('viewTableBtn').className = isTable
-    ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
-    : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
-  document.getElementById('viewCardsBtn').className = !isTable
-    ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
-    : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
-  renderEmployees();
+  const tableBtn = document.getElementById('viewTableBtn');
+  const cardsBtn = document.getElementById('viewCardsBtn');
+
+  if (tableBtn) {
+    tableBtn.className = isTable
+      ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
+      : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
+  }
+  if (cardsBtn) {
+    cardsBtn.className = !isTable
+      ? 'px-3 py-1.5 text-xs font-semibold bg-[#3b6998] text-white cursor-pointer'
+      : 'px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-sky-50 cursor-pointer';
+  }
+
+  if (shouldRender && typeof renderEmployees === 'function') {
+    renderEmployees();
+  }
 }
 
 function subscribeRealtime() {
@@ -203,16 +232,16 @@ function subscribeRealtime() {
       await loadData();
       renderStats();
       populateWagonFilters();
-      renderEmployees();
+      if (activeTab === 'monitoring') renderEmployees();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'vehicles' }, async () => {
       await loadData();
       renderStats();
-      if (canViewVehicles()) renderVehicles();
+      if (activeTab === 'vehicles' && canViewVehicles()) renderVehicles();
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'app_users' }, async () => {
       await loadData();
-      if (canManageUsers()) renderUsers();
+      if (activeTab === 'users' && canManageUsers()) renderUsers();
     })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_logs' }, payload => {
       if (!canManageUsers() || !payload.new) return;
@@ -229,9 +258,10 @@ function subscribeRealtime() {
       if (payload.eventType === 'DELETE') {
         delete tsStore[periodKey][String(row.employee_id)];
       } else {
+        const nextRow = payload.new || {};
         tsStore[periodKey][String(row.employee_id)] = {
-          marks: payload.new.marks || {},
-          note: payload.new.note || ''
+          marks: nextRow.marks || {},
+          note: nextRow.note || ''
         };
       }
 
@@ -245,7 +275,7 @@ function subscribeRealtime() {
 
 function initApp() {
   if (currentUser) {
-    const fresh = users.find(u => u.id === currentUser.id);
+    const fresh = users.find(u => String(u.id) === String(currentUser.id));
     if (fresh) {
       currentUser = fresh;
       localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
@@ -257,46 +287,44 @@ function initApp() {
 
   if (!currentUser) {
     setLoginButtonLoading(false);
-    document.getElementById('loginView').classList.remove('hidden');
-    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('loginView')?.classList.remove('hidden');
+    document.getElementById('appView')?.classList.add('hidden');
     return;
   }
 
-  document.getElementById('loginView').classList.add('hidden');
-  document.getElementById('appView').classList.remove('hidden');
+  document.getElementById('loginView')?.classList.add('hidden');
+  document.getElementById('appView')?.classList.remove('hidden');
 
   const canManage = canManageUsers();
   const canEdit = canEditData();
   const canSeeVehicles = canViewVehicles();
 
-  document.getElementById('currentUserName').textContent = currentUser.name;
-  document.getElementById('currentUserRole').textContent = getRoleLabel(currentUser.role);
+  const nameEl = document.getElementById('currentUserName');
+  const roleEl = document.getElementById('currentUserRole');
+  if (nameEl) nameEl.textContent = currentUser.name;
+  if (roleEl) roleEl.textContent = getRoleLabel(currentUser.role);
 
-  document.getElementById('tabVehicles').classList.toggle('hidden', !canSeeVehicles);
-  document.getElementById('tabUsers').classList.toggle('hidden', !canManage);
-  document.getElementById('tabLogs').classList.toggle('hidden', !canManage);
-  document.getElementById('addEmployeeBtn').classList.toggle('hidden', !canEdit);
-  document.getElementById('actionsHeader').classList.toggle('hidden', !canEdit);
-  document.getElementById('addVehicleBtn').classList.toggle('hidden', !canEdit);
-  document.getElementById('vehicleActionsHeader').classList.toggle('hidden', !canEdit);
+  document.getElementById('tabVehicles')?.classList.toggle('hidden', !canSeeVehicles);
+  document.getElementById('tabUsers')?.classList.toggle('hidden', !canManage);
+  document.getElementById('tabLogs')?.classList.toggle('hidden', !canManage);
+  document.getElementById('addEmployeeBtn')?.classList.toggle('hidden', !canEdit);
+  document.getElementById('actionsHeader')?.classList.toggle('hidden', !canEdit);
+  document.getElementById('addVehicleBtn')?.classList.toggle('hidden', !canEdit);
+  document.getElementById('vehicleActionsHeader')?.classList.toggle('hidden', !canEdit);
 
-  if (canManage) {
-    renderUsers();
-    loadAuditLogs().then(() => {
-      if (activeTab === 'logs') renderLogs();
-    });
-  }
+  const savedTab = typeof ACTIVE_TAB_KEY !== 'undefined'
+    ? localStorage.getItem(ACTIVE_TAB_KEY)
+    : null;
+  const candidateTab = savedTab || activeTab || 'monitoring';
 
   const nextTab =
-    ((activeTab === 'users' || activeTab === 'logs') && !canManage) ||
-      (activeTab === 'vehicles' && !canSeeVehicles)
+    ((candidateTab === 'users' || candidateTab === 'logs') && !canManage) ||
+      (candidateTab === 'vehicles' && !canSeeVehicles)
       ? 'monitoring'
-      : activeTab;
+      : candidateTab;
 
+  setViewMode(viewMode, false);
   switchTab(nextTab);
-  setViewMode(viewMode);
-  renderVehicles();
-  if (canManage) renderUsers();
   subscribeRealtime();
 }
 

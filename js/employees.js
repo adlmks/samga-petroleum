@@ -65,33 +65,39 @@ function populateWagonFilters() {
 function syncWagonFilters(source) {
   const topSel = document.getElementById('filterWagonTop');
   const botSel = document.getElementById('filterWagonBottom');
+  if (!topSel || !botSel) return;
   if (source === 'top') botSel.value = topSel.value;
   else topSel.value = botSel.value;
   renderEmployees();
 }
 
 function resetFilters() {
-  document.getElementById('searchInput').value = '';
-  document.getElementById('filterDivision').value = 'ALL';
-  document.getElementById('filterGroup').value = 'ALL';
-  document.getElementById('filterWagonTop').value = 'ALL';
-  document.getElementById('filterWagonBottom').value = 'ALL';
-  document.getElementById('filterPpe').value = 'ALL';
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  };
+  setVal('searchInput', '');
+  setVal('filterDivision', 'ALL');
+  setVal('filterGroup', 'ALL');
+  setVal('filterWagonTop', 'ALL');
+  setVal('filterWagonBottom', 'ALL');
+  setVal('filterPpe', 'ALL');
   renderEmployees();
 }
 
 function getFilteredEmployees() {
-  const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const div = document.getElementById('filterDivision').value;
-  const grp = document.getElementById('filterGroup').value;
-  const wagon = document.getElementById('filterWagonTop').value;
-  const ppe = document.getElementById('filterPpe').value;
+  const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+  const div = document.getElementById('filterDivision')?.value || 'ALL';
+  const grp = document.getElementById('filterGroup')?.value || 'ALL';
+  const wagon = document.getElementById('filterWagonTop')?.value || 'ALL';
+  const ppe = document.getElementById('filterPpe')?.value || 'ALL';
 
   return employees.filter(emp => {
     const matchSearch =
       !q ||
-      emp.name.toLowerCase().includes(q) ||
-      emp.phone.toLowerCase().includes(q) ||
+      (emp.name || '').toLowerCase().includes(q) ||
+      (emp.phone || '').toLowerCase().includes(q) ||
+      (emp.position || '').toLowerCase().includes(q) ||
       (emp.wagonNumber || '').toLowerCase().includes(q);
     const matchDiv = div === 'ALL' || emp.division === div;
     const matchGrp = grp === 'ALL' || emp.group === grp;
@@ -144,102 +150,106 @@ function renderEmployees() {
   const list = getFilteredEmployees();
   const canEdit = canEditData();
 
-  document.getElementById('emptyState').classList.toggle('hidden', list.length > 0);
-  document.getElementById('tableContainer').classList.toggle('hidden', list.length === 0 || viewMode !== 'table');
-  document.getElementById('cardsContainer').classList.toggle('hidden', list.length === 0 || viewMode !== 'cards');
+  document.getElementById('emptyState')?.classList.toggle('hidden', list.length > 0);
+  document.getElementById('tableContainer')?.classList.toggle('hidden', list.length === 0 || viewMode !== 'table');
+  document.getElementById('cardsContainer')?.classList.toggle('hidden', list.length === 0 || viewMode !== 'cards');
 
   const tbody = document.getElementById('employeeTableBody');
-  tbody.innerHTML = list.map(emp => {
-    const divClass = getDivisionBadgeClass(emp.division);
-    const safeId = encodeURIComponent(String(emp.id));
-    const wagonLabel = emp.wagonNumber
-      ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${escapeHtml(emp.wagonNumber)}</span>`
-      : `<span class="text-xs text-[#8fa5bc]">Не указан</span>`;
+  if (tbody) {
+    tbody.innerHTML = list.map(emp => {
+      const divClass = getDivisionBadgeClass(emp.division);
+      const safeId = encodeURIComponent(String(emp.id));
+      const wagonLabel = emp.wagonNumber
+        ? `<span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#eef4fa] text-[#27425d] border border-[#c8d8e8]">Вагон ${escapeHtml(emp.wagonNumber)}</span>`
+        : `<span class="text-xs text-[#8fa5bc]">Не указан</span>`;
 
-    return `
-      <tr onclick="openEmployeeDetailsModal(decodeURIComponent('${safeId}'))"
-        class="hover:bg-sky-50/40 transition cursor-pointer">
-        <td class="py-3 px-4">
-          <div class="flex items-center gap-3">
-            <img src="${emp.photo}" alt="ID" onclick="event.stopPropagation(); openPhotoModal(decodeURIComponent('${safeId}'))"
-              class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
-            <div class="font-semibold text-[#1e334a]">${escapeHtml(emp.name)}</div>
+      return `
+        <tr onclick="openEmployeeDetailsModal(decodeURIComponent('${safeId}'))"
+          class="hover:bg-sky-50/40 transition cursor-pointer">
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-3">
+              <img src="${escapeHtml(emp.photo || '')}" alt="ID" onclick="event.stopPropagation(); openPhotoModal(decodeURIComponent('${safeId}'))"
+                class="w-14 h-9 rounded-lg object-cover border border-slate-200 cursor-pointer hover:opacity-80 shrink-0" title="Нажмите для увеличения" />
+              <div class="font-semibold text-[#1e334a]">${escapeHtml(emp.name)}</div>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.phone || '—')}</td>
+          <td class="py-3 px-4">
+            <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
+            <div class="text-xs text-[#5b7694] mt-0.5">${escapeHtml(emp.group || '')}</div>
+            ${emp.position ? `<div class="text-xs text-[#4a6582] mt-0.5">${escapeHtml(emp.position)}</div>` : ''}
+          </td>
+          <td class="py-3 px-4 whitespace-nowrap">${wagonLabel}</td>
+          <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.arrivalDate || '—')}</td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2">
+              ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
+              <span class="font-bold text-[#1e334a] min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
+              ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+            </div>
+          </td>
+          <td class="py-3 px-4">
+            <div class="flex flex-wrap gap-1">
+              ${ppeBadge('Одежда', emp.uniform, emp.uniformSize)}
+              ${ppeBadge('Обувь', emp.boots, emp.bootsSize)}
+              ${ppeBadge('Шапка', emp.hat)}
+            </div>
+          </td>
+          ${canEdit ? `
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <button onclick="event.stopPropagation(); openEmployeeModal(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
+            <button onclick="event.stopPropagation(); deleteEmployee(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
+          </td>` : ''}
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const cards = document.getElementById('cardsContainer');
+  if (cards) {
+    cards.innerHTML = list.map(emp => {
+      const divClass = getDivisionBadgeClass(emp.division);
+      const safeId = encodeURIComponent(String(emp.id));
+      return `
+        <div onclick="openEmployeeDetailsModal(decodeURIComponent('${safeId}'))"
+          class="bg-white rounded-2xl border border-[#d8e3ef] p-4 shadow-sm flex flex-col gap-3 cursor-pointer transition hover:shadow-md hover:border-[#9eb9d6]">
+          <div class="flex items-start gap-3">
+            <img src="${escapeHtml(emp.photo || '')}" alt="ID" onclick="event.stopPropagation(); openPhotoModal(decodeURIComponent('${safeId}'))"
+              class="w-20 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <h4 class="font-bold text-[#1e334a] text-sm truncate">${escapeHtml(emp.name)}</h4>
+              <p class="text-xs text-[#5b7694]">${escapeHtml(emp.phone || '—')}</p>
+              <span class="inline-flex mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
+            </div>
           </div>
-        </td>
-        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.phone)}</td>
-        <td class="py-3 px-4">
-          <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
-          <div class="text-xs text-[#5b7694] mt-0.5">${escapeHtml(emp.group)}</div>
-          ${emp.position ? `<div class="text-xs text-[#4a6582] mt-0.5">${escapeHtml(emp.position)}</div>` : ''}
-        </td>
-        <td class="py-3 px-4 whitespace-nowrap">${wagonLabel}</td>
-        <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.arrivalDate)}</td>
-        <td class="py-3 px-4">
-          <div class="flex items-center gap-2">
-            ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">-</button>` : ''}
-            <span class="font-bold text-[#1e334a] min-w-[2.2rem] text-center">${emp.daysWorked} дн.</span>
-            ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+          <div class="text-xs text-[#4a6582] space-y-1 bg-[#f4f8fc] rounded-xl p-3">
+            <div><span class="font-semibold">Группа:</span> ${escapeHtml(emp.group || '')}</div>
+            ${emp.position ? `<div><span class="font-semibold">Должность:</span> ${escapeHtml(emp.position)}</div>` : ''}
+            <div><span class="font-semibold">Вагон:</span> ${emp.wagonNumber ? `Вагон ${escapeHtml(emp.wagonNumber)}` : 'Не указан'}</div>
+            <div><span class="font-semibold">Прибытие:</span> ${escapeHtml(emp.arrivalDate || '—')}</div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="font-semibold">Отработано в месяце:</span>
+              <div class="flex items-center gap-1.5">
+                ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
+                <span class="font-bold text-[#1e334a]">${emp.daysWorked} дн.</span>
+                ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
+              </div>
+            </div>
           </div>
-        </td>
-        <td class="py-3 px-4">
           <div class="flex flex-wrap gap-1">
             ${ppeBadge('Одежда', emp.uniform, emp.uniformSize)}
             ${ppeBadge('Обувь', emp.boots, emp.bootsSize)}
             ${ppeBadge('Шапка', emp.hat)}
           </div>
-        </td>
-        ${canEdit ? `
-        <td class="py-3 px-4 text-right whitespace-nowrap">
-          <button onclick="event.stopPropagation(); openEmployeeModal(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] mr-1 cursor-pointer">Изм.</button>
-          <button onclick="event.stopPropagation(); deleteEmployee(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Уд.</button>
-        </td>` : ''}
-      </tr>
-    `;
-  }).join('');
-
-  const cards = document.getElementById('cardsContainer');
-  cards.innerHTML = list.map(emp => {
-    const divClass = getDivisionBadgeClass(emp.division);
-    const safeId = encodeURIComponent(String(emp.id));
-    return `
-      <div onclick="openEmployeeDetailsModal(decodeURIComponent('${safeId}'))"
-        class="bg-white rounded-2xl border border-[#d8e3ef] p-4 shadow-sm flex flex-col gap-3 cursor-pointer transition hover:shadow-md hover:border-[#9eb9d6]">
-        <div class="flex items-start gap-3">
-          <img src="${emp.photo}" alt="ID" onclick="event.stopPropagation(); openPhotoModal(decodeURIComponent('${safeId}'))"
-            class="w-20 h-14 rounded-xl object-cover border border-slate-200 cursor-pointer shrink-0" />
-          <div class="min-w-0">
-            <h4 class="font-bold text-[#1e334a] text-sm truncate">${escapeHtml(emp.name)}</h4>
-            <p class="text-xs text-[#5b7694]">${escapeHtml(emp.phone)}</p>
-            <span class="inline-flex mt-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
-          </div>
+          ${canEdit ? `
+          <div class="flex gap-2 pt-2 border-t border-[#ebf1f7]">
+            <button onclick="event.stopPropagation(); openEmployeeModal(decodeURIComponent('${safeId}'))" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
+            <button onclick="event.stopPropagation(); deleteEmployee(decodeURIComponent('${safeId}'))" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
+          </div>` : ''}
         </div>
-        <div class="text-xs text-[#4a6582] space-y-1 bg-[#f4f8fc] rounded-xl p-3">
-          <div><span class="font-semibold">Группа:</span> ${escapeHtml(emp.group)}</div>
-          ${emp.position ? `<div class="text-xs text-[#4a6582] mt-0.5">${escapeHtml(emp.position)}</div>` : ''}
-          <div><span class="font-semibold">Вагон:</span> ${emp.wagonNumber ? `Вагон ${escapeHtml(emp.wagonNumber)}` : 'Не указан'}</div>
-          <div><span class="font-semibold">Прибытие:</span> ${escapeHtml(emp.arrivalDate)}</div>
-          <div class="flex items-center justify-between pt-1">
-            <span class="font-semibold">Отработано в месяце:</span>
-            <div class="flex items-center gap-1.5">
-              ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), -1)" class="w-6 h-6 rounded bg-slate-200 font-bold cursor-pointer">-</button>` : ''}
-              <span class="font-bold text-[#1e334a]">${emp.daysWorked} дн.</span>
-              ${canEdit ? `<button onclick="event.stopPropagation(); changeDays(decodeURIComponent('${safeId}'), 1)" class="w-6 h-6 rounded bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs cursor-pointer">+</button>` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-1">
-          ${ppeBadge('Одежда', emp.uniform, emp.uniformSize)}
-          ${ppeBadge('Обувь', emp.boots, emp.bootsSize)}
-          ${ppeBadge('Шапка', emp.hat)}
-        </div>
-        ${canEdit ? `
-        <div class="flex gap-2 pt-2 border-t border-[#ebf1f7]">
-          <button onclick="event.stopPropagation(); openEmployeeModal(decodeURIComponent('${safeId}'))" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-[#eef4fa] hover:bg-[#e1ecf7] text-[#27425d] cursor-pointer">Редактировать</button>
-          <button onclick="event.stopPropagation(); deleteEmployee(decodeURIComponent('${safeId}'))" class="py-1.5 px-3 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer">Удалить</button>
-        </div>` : ''}
-      </div>
-    `;
-  }).join('');
+      `;
+    }).join('');
+  }
 }
 
 async function changeDays(id, delta) {
@@ -286,31 +296,37 @@ function openEmployeeModal(id = null) {
   if (!canEditData()) return;
   const isEdit = id !== null && id !== '';
   selectedPhotoFile = null;
-  document.getElementById('employeeModalTitle').textContent = isEdit ? 'Редактировать сотрудника' : 'Добавить сотрудника';
-  document.getElementById('empPhotoFile').value = '';
+
+  const titleEl = document.getElementById('employeeModalTitle');
+  if (titleEl) {
+    titleEl.textContent = isEdit ? 'Редактировать сотрудника' : 'Добавить сотрудника';
+  }
+  const photoFileEl = document.getElementById('empPhotoFile');
+  if (photoFileEl) photoFileEl.value = '';
 
   if (isEdit) {
     const emp = employees.find(e => String(e.id) === String(id));
     if (!emp) return;
     document.getElementById('empId').value = emp.id;
-    document.getElementById('empName').value = emp.name;
+    document.getElementById('empName').value = emp.name || '';
     document.getElementById('empPosition').value = emp.position || '';
-    document.getElementById('empPhone').value = emp.phone;
-    document.getElementById('empArrival').value = emp.arrivalDate;
-    document.getElementById('empDivision').value = emp.division;
-    document.getElementById('empGroup').value = emp.group;
+    document.getElementById('empPhone').value = emp.phone || '';
+    document.getElementById('empArrival').value = emp.arrivalDate || '';
+    document.getElementById('empDivision').value = emp.division || '';
+    document.getElementById('empGroup').value = emp.group || '';
     document.getElementById('empWagon').value = emp.wagonNumber || '';
-    document.getElementById('empDaysWorked').value = emp.daysWorked;
-    document.getElementById('empUniform').checked = emp.uniform;
+    document.getElementById('empDaysWorked').value = emp.daysWorked ?? 0;
+    document.getElementById('empUniform').checked = Boolean(emp.uniform);
     document.getElementById('empUniformSize').value = emp.uniformSize || '';
-    document.getElementById('empBoots').checked = emp.boots;
+    document.getElementById('empBoots').checked = Boolean(emp.boots);
     document.getElementById('empBootsSize').value = emp.bootsSize || '';
-    document.getElementById('empHat').checked = emp.hat;
-    document.getElementById('empPhotoData').value = emp.photo;
-    document.getElementById('photoPreview').src = emp.photo;
-    document.getElementById('photoPreviewWrap').classList.remove('hidden');
+    document.getElementById('empHat').checked = Boolean(emp.hat);
+    document.getElementById('empPhotoData').value = emp.photo || '';
+    const previewImg = document.getElementById('photoPreview');
+    if (previewImg) previewImg.src = emp.photo || '';
+    document.getElementById('photoPreviewWrap')?.classList.remove('hidden');
   } else {
-    document.getElementById('employeeForm').reset();
+    document.getElementById('employeeForm')?.reset();
     document.getElementById('empId').value = '';
     document.getElementById('empPosition').value = '';
     document.getElementById('empGroup').value = '';
@@ -318,14 +334,16 @@ function openEmployeeModal(id = null) {
     document.getElementById('empUniformSize').value = '';
     document.getElementById('empBootsSize').value = '';
     document.getElementById('empPhotoData').value = '';
-    document.getElementById('photoPreviewWrap').classList.add('hidden');
+    document.getElementById('photoPreviewWrap')?.classList.add('hidden');
   }
 
   togglePpeSizeField('uniform', isEdit);
   togglePpeSizeField('boots', isEdit);
   const phoneInput = document.getElementById('empPhone');
   if (phoneInput) phoneInput.required = !canManageUsers();
-  document.getElementById('employeeModal').classList.remove('hidden');
+
+  const modal = document.getElementById('employeeModal');
+  if (!modal) return;
 
   modal.classList.remove('hidden');
   resetModalScroll('employeeModal');
@@ -337,12 +355,12 @@ function openEmployeeModal(id = null) {
 }
 
 function closeEmployeeModal() {
-  document.getElementById('employeeModal').classList.add('hidden');
+  document.getElementById('employeeModal')?.classList.add('hidden');
 }
 
 function openEmployeeDetailsModal(empId) {
   const emp = employees.find(e => String(e.id) === String(empId));
-  const modal = document.getElementById('employeeDetailsModal');
+  const modal = document.getElementById('employeeDetailModal');
   if (!emp || !modal) return;
 
   const posEl = document.getElementById('detailEmpPosition');
@@ -359,67 +377,74 @@ function openEmployeeDetailsModal(empId) {
   document.getElementById('empDetailSubline').textContent = `ID: ${emp.id}`;
 
   const divEl = document.getElementById('empDetailDivision');
-  divEl.className = `inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${getDivisionBadgeClass(emp.division)}`;
-  divEl.textContent = emp.division || '—';
+  if (divEl) {
+    divEl.className = `inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${getDivisionBadgeClass(emp.division)}`;
+    divEl.textContent = emp.division || '—';
+  }
 
   const photoEl = document.getElementById('empDetailPhoto');
-  photoEl.src = emp.photo || '';
-  photoEl.onclick = (e) => {
-    e.stopPropagation();
-    openPhotoModal(emp.id);
-  };
+  if (photoEl) {
+    photoEl.src = emp.photo || '';
+    photoEl.onclick = (e) => {
+      e.stopPropagation();
+      openPhotoModal(emp.id);
+    };
+  }
 
-  document.getElementById('empDetailPpe').innerHTML = [
-    ppeBadge('Одежда', emp.uniform, emp.uniformSize),
-    ppeBadge('Обувь', emp.boots, emp.bootsSize),
-    ppeBadge('Шапка', emp.hat)
-  ].join('');
+  const ppeEl = document.getElementById('empDetailPpe');
+  if (ppeEl) {
+    ppeEl.innerHTML = [
+      ppeBadge('Одежда', emp.uniform, emp.uniformSize),
+      ppeBadge('Обувь', emp.boots, emp.bootsSize),
+      ppeBadge('Шапка', emp.hat)
+    ].join('');
+  }
 
   const adminActions = document.getElementById('empDetailAdminActions');
   const canEdit = typeof canEditData === 'function' ? canEditData() : false;
-  adminActions.classList.toggle('hidden', !canEdit);
+  adminActions?.classList.toggle('hidden', !canEdit);
 
   if (canEdit) {
-    document.getElementById('empDetailEditBtn').onclick = () => {
-      closeEmployeeDetailModal();
-      openEmployeeModal(emp.id);
-    };
-    document.getElementById('empDetailDeleteBtn').onclick = () => {
-      closeEmployeeDetailModal();
-      deleteEmployee(emp.id);
-    };
+    const editBtn = document.getElementById('empDetailEditBtn');
+    const delBtn = document.getElementById('empDetailDeleteBtn');
+    if (editBtn) {
+      editBtn.onclick = () => {
+        closeEmployeeDetailModal();
+        openEmployeeModal(emp.id);
+      };
+    }
+    if (delBtn) {
+      delBtn.onclick = () => {
+        closeEmployeeDetailModal();
+        deleteEmployee(emp.id);
+      };
+    }
   }
-  
-  if (!modal) return;
 
   modal.classList.remove('hidden');
-  resetModalScroll('employeeModal');
+  resetModalScroll('employeeDetailModal');
 
   requestAnimationFrame(() => {
-    resetModalScroll('employeeModal');
-    document.getElementById('empName')?.focus({ preventScroll: true });
+    resetModalScroll('employeeDetailModal');
   });
 }
 
 function closeEmployeeDetailModal() {
-  document.getElementById('employeeDetailModal')?.classList.add('hidden');
-}
-
-function closeEmployeeDetailsModal() {
-  const modal = document.getElementById('employeeDetailsModal');
+  const modal = document.getElementById('employeeDetailModal');
   if (!modal) return;
   modal.classList.add('hidden');
   modal.classList.remove('flex');
 }
 
 function handlePhotoUpload(e) {
-  const file = e.target.files[0];
+  const file = e.target.files?.[0];
   if (!file) return;
   selectedPhotoFile = file;
   const reader = new FileReader();
   reader.onload = function (ev) {
-    document.getElementById('photoPreview').src = ev.target.result;
-    document.getElementById('photoPreviewWrap').classList.remove('hidden');
+    const preview = document.getElementById('photoPreview');
+    if (preview) preview.src = ev.target.result;
+    document.getElementById('photoPreviewWrap')?.classList.remove('hidden');
   };
   reader.readAsDataURL(file);
 }
@@ -428,12 +453,12 @@ function openPhotoModal(id) {
   const emp = employees.find(e => String(e.id) === String(id));
   if (!emp) return;
   document.getElementById('photoModalTitle').textContent = `${emp.name} — Удостоверение`;
-  document.getElementById('photoModalImg').src = emp.photo;
-  document.getElementById('photoModal').classList.remove('hidden');
+  document.getElementById('photoModalImg').src = emp.photo || '';
+  document.getElementById('photoModal')?.classList.remove('hidden');
 }
 
 function closePhotoModal() {
-  document.getElementById('photoModal').classList.add('hidden');
+  document.getElementById('photoModal')?.classList.add('hidden');
 }
 
 async function deleteEmployee(id) {
@@ -449,14 +474,16 @@ async function deleteEmployee(id) {
   renderEmployees();
 
   const { error } = await db.from('employees').delete().eq('id', emp.id);
-  await writeAuditLog(`Удалил сотрудника «${emp.name}»`, 'employee', emp.id);
   if (error) {
     employees = prevEmployees;
     renderStats();
     populateWagonFilters();
     renderEmployees();
     alert('Ошибка удаления: ' + error.message);
+    return;
   }
+
+  await writeAuditLog(`Удалил сотрудника «${emp.name}»`, 'employee', emp.id);
 }
 
 function bindEmployeeEvents() {
@@ -530,7 +557,7 @@ function bindEmployeeEvents() {
     const payload = {
       name,
       position: document.getElementById('empPosition').value.trim(),
-      phone: document.getElementById('empPhone').value.trim(),
+      phone,
       arrival_date: document.getElementById('empArrival').value,
       division,
       emp_group: empGroup,
@@ -586,9 +613,10 @@ function resetModalScroll(modalId) {
   const modal = document.getElementById(modalId);
   if (!modal) return;
 
-  const box = modal.querySelector('.modal-box');
-  if (box) box.scrollTop = 0;
-
-  const scrollBody = modal.querySelector('[data-modal-scroll], .overflow-y-auto');
-  if (scrollBody) scrollBody.scrollTop = 0;
+  modal.scrollTop = 0;
+  modal
+    .querySelectorAll('.modal-box, [data-modal-scroll], .overflow-y-auto, form')
+    .forEach(el => {
+      el.scrollTop = 0;
+    });
 }
