@@ -342,6 +342,7 @@ function closeEmployeeModal() {
 
 function openEmployeeDetailsModal(empId) {
   const emp = employees.find(e => String(e.id) === String(empId));
+  const modal = document.getElementById('employeeDetailsModal');
   if (!emp || !modal) return;
 
   const posEl = document.getElementById('detailEmpPosition');
@@ -388,8 +389,7 @@ function openEmployeeDetailsModal(empId) {
       deleteEmployee(emp.id);
     };
   }
-
-  const modal = document.getElementById('employeeDetailModal');
+  
   if (!modal) return;
 
   modal.classList.remove('hidden');
