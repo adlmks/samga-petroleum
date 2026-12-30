@@ -342,7 +342,6 @@ function closeEmployeeModal() {
 
 function openEmployeeDetailsModal(empId) {
   const emp = employees.find(e => String(e.id) === String(empId));
-  const modal = document.getElementById('employeeDetailModal');
   if (!emp || !modal) return;
 
   const posEl = document.getElementById('detailEmpPosition');
@@ -390,7 +389,16 @@ function openEmployeeDetailsModal(empId) {
     };
   }
 
+  const modal = document.getElementById('employeeDetailModal');
+  if (!modal) return;
+
   modal.classList.remove('hidden');
+  resetModalScroll('employeeModal');
+
+  requestAnimationFrame(() => {
+    resetModalScroll('employeeModal');
+    document.getElementById('empName')?.focus({ preventScroll: true });
+  });
 }
 
 function closeEmployeeDetailModal() {
