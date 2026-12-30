@@ -1,8 +1,7 @@
 let tsDivision = 'SAMGA';
 const TS_CYCLE = ['', 'Р', 'К', 'О', 'УВ'];
 
-// Временное локальное хранилище (ключ: `${division}_${year}_${month}`)
-// Позже можно легко заменить на Supabase таблицу `timesheet_marks`
+// Локальный кэш табеля (ключ: `${division}_${year}_${month}`, где month = 1..12)
 const tsStore = JSON.parse(localStorage.getItem('samga_timesheet_v1') || '{}');
 
 const TS_GROUP_ORDER = [
@@ -13,11 +12,13 @@ const TS_GROUP_ORDER = [
   'Топографы'
 ];
 
+let tsRenderSeq = 0;
+
 function normalizeTsGroupName(group) {
   const raw = String(group || '').trim();
   if (!raw) return 'Без группы';
 
-  const compact = raw.replace(/\\/g, '/').replace(/\s+/g, ' ').toLowerCase();
+  const compact = raw.replace(/\\+/g, '/').replace(/\s+/g, ' ').toLowerCase();
   if (compact === 'техники/рабочие' || compact === 'техники / рабочие') {
     return 'Техники/рабочие';
   }
@@ -26,10 +27,17 @@ function normalizeTsGroupName(group) {
   return matched || raw;
 }
 
+function getTsPeriod() {
+  const monthIdx = Number(document.getElementById('tsMonthSelect')?.value ?? 11);
+  const year = Number(document.getElementById('tsYearInput')?.value ?? 2026);
+  const month = monthIdx + 1;
+  const division = tsDivision;
+  const key = `${division}_${year}_${month}`;
+  return { monthIdx, year, month, division, key };
+}
+
 function getTsKey() {
-  const m = Number(document.getElementById('tsMonthSelect')?.value ?? 11);
-  const y = Number(document.getElementById('tsYearInput')?.value ?? 2026);
-  return `${tsDivision}_${y}_${m}`;
+  return getTsPeriod().key;
 }
 
 function getDaysInMonth(year, monthIndex) {
@@ -78,14 +86,15 @@ async function loadTimesheetFromDb(division, year, month) {
   }
 
   tsStore[periodKey] = bucket;
-  saveTimesheetStore(); // синхронизируем локальный кэш
+  saveTimesheetStore();
 }
 
 async function saveTimesheetRowToDb(division, year, month, employeeId) {
   if (typeof db === 'undefined' || !db) return;
 
+  const id = String(employeeId);
   const periodKey = `${division}_${year}_${month}`;
-  const entry = tsStore[periodKey]?.[String(employeeId)] || { marks: {}, note: '' };
+  const entry = tsStore[periodKey]?.[id] || { marks: {}, note: '' };
 
   const { error } = await db
     .from('timesheet_entries')
@@ -94,7 +103,7 @@ async function saveTimesheetRowToDb(division, year, month, employeeId) {
         division,
         year,
         month,
-        employee_id: String(employeeId),
+        employee_id: id,
         marks: entry.marks || {},
         note: entry.note || '',
         updated_by: currentUser?.id || currentUser?.name || null,
@@ -116,77 +125,42 @@ function getTsCellStyle(val) {
   return 'bg-white text-[#8fa5bc]';
 }
 
-function toggleTsCell(empId, day) {
+async function toggleTsCell(empId, day) {
   if (!canEditData()) return;
-  const key = getTsKey();
-  if (!tsStore[key]) tsStore[key] = {};
-  if (!tsStore[key][empId]) tsStore[key][empId] = { marks: {}, note: '' };
+  const { division, year, month, key } = getTsPeriod();
+  const id = String(empId);
 
-  const current = tsStore[key][empId].marks[day] || '';
+  if (!tsStore[key]) tsStore[key] = {};
+  if (!tsStore[key][id]) tsStore[key][id] = { marks: {}, note: '' };
+
+  const current = tsStore[key][id].marks[day] || '';
   const next = TS_CYCLE[(TS_CYCLE.indexOf(current) + 1) % TS_CYCLE.length];
-  if (next) tsStore[key][empId].marks[day] = next;
-  else delete tsStore[key][empId].marks[day];
+  if (next) tsStore[key][id].marks[day] = next;
+  else delete tsStore[key][id].marks[day];
 
   saveTimesheetStore();
-  renderTimesheet();
+  renderTimesheet({ skipRemoteFetch: true });
+  await saveTimesheetRowToDb(division, year, month, id);
 }
 
-function updateTsNote(empId, value) {
+async function updateTsNote(empId, value) {
   if (!canEditData()) return;
-  const key = getTsKey();
+  const { division, year, month, key } = getTsPeriod();
+  const id = String(empId);
+
   if (!tsStore[key]) tsStore[key] = {};
-  if (!tsStore[key][empId]) tsStore[key][empId] = { marks: {}, note: '' };
-  tsStore[key][empId].note = value;
+  if (!tsStore[key][id]) tsStore[key][id] = { marks: {}, note: '' };
+  tsStore[key][id].note = value;
+
   saveTimesheetStore();
+  await saveTimesheetRowToDb(division, year, month, id);
 }
 
 function saveTimesheetStore() {
   localStorage.setItem('samga_timesheet_v1', JSON.stringify(tsStore));
 }
 
-async function renderTimesheet() {
-  const thead = document.getElementById('tsTableHead');
-  const tbody = document.getElementById('tsTableBody');
-  if (!thead || !tbody) return;
-
-  const monthIdx = Number(document.getElementById('tsMonthSelect')?.value ?? 11);
-  const year = Number(document.getElementById('tsYearInput')?.value ?? 2026);
-  const month = monthIdx + 1; // если в БД месяц хранится 1..12
-  const division = tsDivision;
-  const key = getTsKey();
-
-  if (!tsStore[key] || navigator.onLine) {
-    await loadTimesheetFromDb(division, year, month);
-  }
-
-  const monthNames = [
-    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
-    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
-  ];
-  const daysCount = getDaysInMonth(year, monthIdx);
-  const q = (document.getElementById('tsSearchInput')?.value || '').trim().toLowerCase();
-  const canEdit = canEditData();
-  const monthData = tsStore[key] || {};
-
-  thead.innerHTML = `
-    <tr>
-      <th rowspan="2" class="sticky left-0 z-30 bg-[#f4f8fc] border-b border-r border-[#dce6f2] px-2 py-2 w-10 text-center">№</th>
-      <th rowspan="2" class="sticky left-10 z-30 bg-[#f4f8fc] border-b border-r border-[#dce6f2] px-3 py-2 min-w-[210px] text-left">Ф.И.О.</th>
-      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[180px] text-left">Должность</th>
-      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[150px] text-left">Примечание</th>
-      <th colspan="${daysCount}" class="border-b border-r border-[#dce6f2] px-2 py-1.5 text-center font-bold text-[#27425d] bg-[#eef4fa]">
-        ${monthNames[monthIdx]} ${year} г.
-      </th>
-      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-2 py-2 min-w-[68px] text-center bg-[#eef4fa]">кол-во<br/>раб. дн.</th>
-      <th rowspan="2" class="border-b border-[#dce6f2] px-2.5 py-2 min-w-[96px] text-center">Дата прибытия</th>
-    </tr>
-    <tr>
-      ${Array.from({ length: daysCount }, (_, i) => `
-        <th class="border-b border-r border-[#dce6f2] w-8 min-w-[2rem] py-1 text-center font-semibold text-[#5b7694]">${i + 1}</th>
-      `).join('')}
-    </tr>
-  `;
-
+function renderTimesheetBody(tbody, monthIdx, year, daysCount, q, canEdit, monthData) {
   const list = employees.filter(emp => {
     const matchDiv = emp.division === tsDivision;
     const matchQ = !q ||
@@ -231,7 +205,8 @@ async function renderTimesheet() {
     `);
 
     groupEmps.forEach(emp => {
-      const empRec = monthData[emp.id] || { marks: {}, note: '' };
+      const empId = String(emp.id);
+      const empRec = monthData[empId] || { marks: {}, note: '' };
       let workDays = 0;
 
       const dayCells = Array.from({ length: daysCount }, (_, i) => {
@@ -239,7 +214,7 @@ async function renderTimesheet() {
         const val = empRec.marks[d] || '';
         if (val === 'Р' || val === 'К') workDays++;
         return `
-          <td onclick="toggleTsCell('${emp.id}', ${d})"
+          <td onclick="toggleTsCell('${escapeHtml(empId)}', ${d})"
             class="border-r border-[#e8eff6] text-center align-middle select-none h-8 w-8 min-w-[2rem] ${getTsCellStyle(val)} ${canEdit ? 'cursor-pointer hover:brightness-95' : ''}">
             ${val}
           </td>
@@ -253,7 +228,8 @@ async function renderTimesheet() {
           <td class="border-r border-[#e8eff6] px-3 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.position || '—')}</td>
           <td class="border-r border-[#e8eff6] px-1.5">
             ${canEdit
-              ? `<input type="text" value="${escapeHtml(empRec.note || '')}" onchange="updateTsNote('${emp.id}', this.value)"
+              ? `<input type="text" data-ts-note-id="${escapeHtml(empId)}" value="${escapeHtml(empRec.note || '')}"
+                   onchange="updateTsNote('${escapeHtml(empId)}', this.value)"
                    placeholder="—" class="w-full px-1.5 py-1 rounded bg-transparent hover:bg-[#f4f8fc] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#4f83b5] text-xs text-[#1e334a]" />`
               : `<span class="px-1.5 text-[#4a6582]">${escapeHtml(empRec.note || '')}</span>`
             }
@@ -269,15 +245,70 @@ async function renderTimesheet() {
   tbody.innerHTML = rowsHtml.join('');
 }
 
+async function renderTimesheet(options = {}) {
+  const { skipRemoteFetch = false } = options;
+  const thead = document.getElementById('tsTableHead');
+  const tbody = document.getElementById('tsTableBody');
+  if (!thead || !tbody) return;
+
+  const { monthIdx, year, month, division, key } = getTsPeriod();
+  const seq = ++tsRenderSeq;
+
+  const monthNames = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+  const daysCount = getDaysInMonth(year, monthIdx);
+  const q = (document.getElementById('tsSearchInput')?.value || '').trim().toLowerCase();
+  const canEdit = canEditData();
+
+  thead.innerHTML = `
+    <tr>
+      <th rowspan="2" class="sticky left-0 z-30 bg-[#f4f8fc] border-b border-r border-[#dce6f2] px-2 py-2 w-10 text-center">№</th>
+      <th rowspan="2" class="sticky left-10 z-30 bg-[#f4f8fc] border-b border-r border-[#dce6f2] px-3 py-2 min-w-[210px] text-left">Ф.И.О.</th>
+      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[180px] text-left">Должность</th>
+      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[150px] text-left">Примечание</th>
+      <th colspan="${daysCount}" class="border-b border-r border-[#dce6f2] px-2 py-1.5 text-center font-bold text-[#27425d] bg-[#eef4fa]">
+        ${monthNames[monthIdx]} ${year} г.
+      </th>
+      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-2 py-2 min-w-[68px] text-center bg-[#eef4fa]">кол-во<br/>раб. дн.</th>
+      <th rowspan="2" class="border-b border-[#dce6f2] px-2.5 py-2 min-w-[96px] text-center">Дата прибытия</th>
+    </tr>
+    <tr>
+      ${Array.from({ length: daysCount }, (_, i) => `
+        <th class="border-b border-r border-[#dce6f2] w-8 min-w-[2rem] py-1 text-center font-semibold text-[#5b7694]">${i + 1}</th>
+      `).join('')}
+    </tr>
+  `;
+
+  const activeNoteId = document.activeElement?.getAttribute?.('data-ts-note-id') || null;
+  renderTimesheetBody(tbody, monthIdx, year, daysCount, q, canEdit, tsStore[key] || {});
+
+  if (!skipRemoteFetch && navigator.onLine) {
+    await loadTimesheetFromDb(division, year, month);
+    if (seq !== tsRenderSeq || getTsKey() !== key) return;
+
+    const currentFocusedId = document.activeElement?.getAttribute?.('data-ts-note-id') || null;
+    if (!currentFocusedId) {
+      renderTimesheetBody(tbody, monthIdx, year, daysCount, q, canEdit, tsStore[key] || {});
+    } else if (activeNoteId) {
+      const noteInput = tbody.querySelector(`[data-ts-note-id="${CSS.escape(currentFocusedId)}"]`);
+      const rec = tsStore[key]?.[currentFocusedId];
+      if (noteInput && rec && document.activeElement !== noteInput) {
+        noteInput.value = rec.note || '';
+      }
+    }
+  }
+}
+
 function escapeCsvCell(val) {
   return `"${String(val ?? '').replace(/"/g, '""')}"`;
 }
 
 function exportTimesheetCsv() {
-  const monthIdx = Number(document.getElementById('tsMonthSelect')?.value ?? 11);
-  const year = Number(document.getElementById('tsYearInput')?.value ?? 2026);
+  const { monthIdx, year, key } = getTsPeriod();
   const daysCount = getDaysInMonth(year, monthIdx);
-  const monthData = tsStore[getTsKey()] || {};
+  const monthData = tsStore[key] || {};
 
   const headers = [
     '№', 'Ф.И.О.', 'Должность', 'Примечание',
@@ -287,7 +318,7 @@ function exportTimesheetCsv() {
   const lines = [headers.join(';')];
 
   employees.filter(e => e.division === tsDivision).forEach((emp, i) => {
-    const rec = monthData[emp.id] || { marks: {}, note: '' };
+    const rec = monthData[String(emp.id)] || { marks: {}, note: '' };
     const marks = Array.from({ length: daysCount }, (_, d) => rec.marks[d + 1] || '');
     const workDays = marks.filter(v => v === 'Р' || v === 'К').length;
     lines.push([
