@@ -259,6 +259,7 @@ async function renderTimesheet(options = {}) {
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
   ];
   const daysCount = getDaysInMonth(year, monthIdx);
+  const { weekends } = getMonthCalendarDays(year, monthIdx);
   const q = (document.getElementById('tsSearchInput')?.value || '').trim().toLowerCase();
   const canEdit = canEditData();
 
@@ -275,9 +276,15 @@ async function renderTimesheet(options = {}) {
       <th rowspan="2" class="border-b border-[#dce6f2] px-2.5 py-2 min-w-[96px] text-center">Дата прибытия</th>
     </tr>
     <tr>
-      ${Array.from({ length: daysCount }, (_, i) => `
-        <th class="border-b border-r border-[#dce6f2] w-8 min-w-[2rem] py-1 text-center font-semibold text-[#5b7694]">${i + 1}</th>
-      `).join('')}
+      ${Array.from({ length: daysCount }, (_, i) => {
+        const day = i + 1;
+        const toneClass = weekends.has(day)
+          ? 'bg-[#eef4fa] text-[#27425d]'
+          : 'text-[#5b7694]';
+        return `
+          <th class="border-b border-r border-[#dce6f2] w-8 min-w-[2rem] py-1 text-center font-semibold ${toneClass}">${day}</th>
+        `;
+      }).join('')}
     </tr>
   `;
 
@@ -337,4 +344,222 @@ function exportTimesheetCsv() {
   a.href = URL.createObjectURL(blob);
   a.download = `Табель_${tsDivision}_${year}-${String(monthIdx + 1).padStart(2, '0')}.csv`;
   a.click();
+}
+
+function getExcelColLetter(colNum) {
+  let s = '';
+  let n = colNum;
+  while (n > 0) {
+    const m = (n - 1) % 26;
+    s = String.fromCharCode(65 + m) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function buildTimesheetSheet(wb, sheetName, division, monthIdx, year, subtitleText = '') {
+  const { daysCount, weekends: greenDays, holidays: redDays } = getMonthCalendarDays(year, monthIdx);
+  const monthNames = [
+    'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+    'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+  ];
+
+  const ws = wb.addWorksheet(sheetName);
+  const startDayCol = 5; // E
+  const endDayCol = startDayCol + daysCount - 1; // AI для 31 дня
+  const workDaysCol = endDayCol + 1; // AJ
+  const arrivalCol = endDayCol + 2; // AK
+
+  // Строки 1–2: шапка документа
+  ws.getCell('B1').value = 'Табель СП Малдыбай 3D-2D';
+  ws.getCell('B1').font = { name: 'Aptos Narrow', size: 11 };
+  if (subtitleText) {
+    ws.getCell('C1').value = subtitleText;
+    ws.getCell('C1').font = { name: 'Aptos Narrow', size: 11 };
+  }
+  ws.getCell('B2').value = monthNames[monthIdx];
+  ws.getCell('C2').value = `${year}г.`;
+  ws.getCell('B2').font = { name: 'Aptos Narrow', size: 11 };
+  ws.getCell('C2').font = { name: 'Aptos Narrow', size: 11 };
+  ws.getRow(2).height = 16;
+
+  // Строки 3–4: объединённая шапка таблицы
+  ws.mergeCells(3, 1, 4, 1);
+  ws.mergeCells(3, 2, 4, 2);
+  ws.mergeCells(3, 3, 4, 3);
+  ws.mergeCells(3, 4, 4, 4);
+  ws.mergeCells(3, startDayCol, 3, endDayCol);
+  ws.mergeCells(3, arrivalCol, 4, arrivalCol);
+
+  ws.getCell(3, 1).value = '№ п/п';
+  ws.getCell(3, 2).value = 'Ф.И.О.';
+  ws.getCell(3, 3).value = 'Должность';
+  ws.getCell(3, 4).value = 'Примечание / комментарий';
+  ws.getCell(3, startDayCol).value = monthNames[monthIdx];
+  ws.getCell(3, workDaysCol).value = 'кол-во';
+  ws.getCell(4, workDaysCol).value = 'раб. дн.';
+  ws.getCell(arrivalCol, arrivalCol);
+  ws.getCell(3, arrivalCol).value = 'Дата прибытия';
+
+  ws.getRow(3).height = 30;
+  ws.getRow(4).height = 16;
+
+
+  for (let d = 1; d <= daysCount; d++) {
+    const col = startDayCol + d - 1;
+    const cell = ws.getCell(4, col);
+    cell.value = d;
+    if (division === 'SAMGA') {
+      if (redDays.has(d)) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFF0000' } };
+      } else if (greenDays.has(d)) {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF92D050' } };
+      }
+    }
+  }
+
+  const thinBorder = { style: 'thin', color: { argb: 'FF000000' } };
+  const medBorder = { style: 'medium', color: { argb: 'FF000000' } };
+
+  for (let r = 3; r <= 4; r++) {
+    for (let c = 1; c <= arrivalCol; c++) {
+      const cell = ws.getCell(r, c);
+      cell.font = { name: 'Aptos Narrow', size: 11, bold: true };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = {
+        top: medBorder,
+        bottom: medBorder,
+        left: c === 1 ? medBorder : thinBorder,
+        right: c === arrivalCol ? medBorder : thinBorder
+      };
+    }
+  }
+
+  // Данные за период (единый ключ `${division}_${year}_${month}`)
+  const periodKey = `${division}_${year}_${monthIdx + 1}`;
+  const monthData = tsStore[periodKey] || {};
+  const list = employees.filter(e => e.division === division);
+
+  const grouped = new Map();
+  TS_GROUP_ORDER.forEach(g => grouped.set(g, []));
+  list.forEach(emp => {
+    const g = normalizeTsGroupName(emp.group);
+    if (!grouped.has(g)) grouped.set(g, []);
+    grouped.get(g).push(emp);
+  });
+  grouped.forEach(arr =>
+    arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ru', { sensitivity: 'base' }))
+  );
+
+  let rowIdx = 5;
+  let seqNum = 1;
+
+  for (const [groupName, groupEmps] of grouped.entries()) {
+    if (!groupEmps.length) continue;
+
+    ws.getRow(rowIdx).height = 15;
+    const grpCell = ws.getCell(rowIdx, 2);
+    grpCell.value = groupName;
+    grpCell.font = { name: 'Aptos Narrow', size: 11, bold: true };
+    rowIdx++;
+
+    for (const emp of groupEmps) {
+      const rec = monthData[String(emp.id)] || { marks: {}, note: '' };
+      const startColLetter = getExcelColLetter(startDayCol);
+      const endColLetter = getExcelColLetter(endDayCol);
+
+      ws.getCell(rowIdx, 1).value = seqNum++;
+      ws.getCell(rowIdx, 2).value = emp.name || '';
+      ws.getCell(rowIdx, 3).value = emp.position || '';
+      ws.getCell(rowIdx, 4).value = rec.note || '';
+
+      for (let d = 1; d <= daysCount; d++) {
+        const val = rec.marks?.[d] || '';
+        const cell = ws.getCell(rowIdx, startDayCol + d - 1);
+        cell.value = val || null;
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+      }
+
+      ws.getCell(rowIdx, workDaysCol).value = {
+        formula: `COUNTIF(${startColLetter}${rowIdx}:${endColLetter}${rowIdx},"Р")+COUNTIF(${startColLetter}${rowIdx}:${endColLetter}${rowIdx},"К")`
+      };
+      ws.getCell(rowIdx, arrivalCol).value = emp.arrivalDate || '';
+
+      for (let c = 1; c <= arrivalCol; c++) {
+        const cell = ws.getCell(rowIdx, c);
+        cell.font = { name: 'Aptos Narrow', size: 11 };
+        cell.border = { top: thinBorder, bottom: thinBorder, left: thinBorder, right: thinBorder };
+        if (c === 1 || c >= startDayCol) {
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
+      }
+      rowIdx++;
+    }
+  }
+
+  // Ширины колонок как в эталоне
+  ws.getColumn(1).width = 6;
+  ws.getColumn(2).width = 36.5;
+  ws.getColumn(3).width = 26;
+  ws.getColumn(4).width = 23;
+  for (let d = 1; d <= daysCount; d++) {
+    ws.getColumn(startDayCol + d - 1).width = daysCount === 31 && d === daysCount ? 4.5 : 4.2;
+  }
+  ws.getColumn(workDaysCol).width = 16;
+  ws.getColumn(arrivalCol).width = 16.5;
+}
+
+// Фиксированные праздники РК (формат "М-Д"). При необходимости можно дополнять под конкретный год.
+const KZ_HOLIDAYS = new Set([
+  '1-1', '1-2',   // Новый год
+  '3-8',          // 8 Марта
+  '5-1',          // Праздник единства народа Казахстана
+  '5-7',          // День защитника Отечества
+  '5-9',          // День Победы
+  '7-6',          // День Столицы
+  '8-30',         // День Конституции
+  '10-25',        // День Республики
+  '12-16'         // День Независимости
+]);
+
+function getMonthCalendarDays(year, monthIdx) {
+  const daysCount = getDaysInMonth(year, monthIdx);
+  const weekends = new Set();
+  const holidays = new Set();
+
+  for (let d = 1; d <= daysCount; d++) {
+    const dow = new Date(year, monthIdx, d).getDay(); // 0 = вс, 6 = сб
+    if (dow === 0 || dow === 6) {
+      weekends.add(d);
+    }
+    if (KZ_HOLIDAYS.has(`${monthIdx + 1}-${d}`)) {
+      holidays.add(d);
+    }
+  }
+
+  return { daysCount, weekends, holidays };
+}
+
+async function exportTimesheetXlsx() {
+  if (typeof ExcelJS === 'undefined') {
+    alert('Библиотека ExcelJS не загружена');
+    return;
+  }
+
+  const { monthIdx, year } = getTsPeriod();
+  const wb = new ExcelJS.Workbook();
+
+  buildTimesheetSheet(wb, 'SAMGA', 'SAMGA', monthIdx, year);
+  buildTimesheetSheet(wb, 'AZIMUT (ШФ)', 'AZIMUT', monthIdx, year, 'Шымкентский филиал');
+
+  const buf = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buf], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `Табель_${year}-${String(monthIdx + 1).padStart(2, '0')}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
