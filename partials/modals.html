@@ -11,9 +11,14 @@
       <input type="hidden" id="empId" />
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2">
+        <div>
           <label class="form-label">ФИО сотрудника</label>
           <input id="empName" type="text" required placeholder="Иванов Иван Иванович" class="form-input" />
+        </div>
+
+        <div>
+          <label class="form-label">Должность</label>
+          <input id="empPosition" type="text" placeholder="Например: инженер по охране труда" class="form-input" />
         </div>
 
         <div>
@@ -148,6 +153,11 @@
 
       <!-- Сетка полей -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="rounded-xl bg-[#f4f8fc] border border-[#dce6f2] px-3.5 py-2.5 sm:col-span-2">
+          <div class="text-[11px] uppercase tracking-wider text-[#5b7694] font-semibold">Должность</div>
+          <div id="detailEmpPosition" class="text-sm font-semibold text-[#1e334a] mt-0.5">—</div>
+        </div>
+
         <div class="rounded-xl border border-[#dce6f2] bg-[#f9fcff] p-3.5">
           <div class="text-xs text-[#5b7694]">Телефон</div>
           <div id="empDetailPhone" class="font-bold text-[#1e334a] mt-0.5"></div>

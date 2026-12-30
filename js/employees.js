@@ -7,6 +7,7 @@ function buildEmployeeDiff(before, after, photoChanged = false) {
   };
 
   pushDiff('ФИО', before.name, after.name);
+  pushDiff('должность', before.position, after.position);
   pushDiff('телефон', before.phone, after.phone);
   pushDiff('дата прибытия', before.arrivalDate, after.arrival_date);
   pushDiff('подразделение', before.division, after.division);
@@ -169,6 +170,7 @@ function renderEmployees() {
         <td class="py-3 px-4">
           <span class="inline-flex px-2 py-0.5 rounded-md text-xs font-bold border ${divClass}">${escapeHtml(emp.division)}</span>
           <div class="text-xs text-[#5b7694] mt-0.5">${escapeHtml(emp.group)}</div>
+          ${emp.position ? `<div class="text-xs text-[#4a6582] mt-0.5">${escapeHtml(emp.position)}</div>` : ''}
         </td>
         <td class="py-3 px-4 whitespace-nowrap">${wagonLabel}</td>
         <td class="py-3 px-4 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.arrivalDate)}</td>
@@ -213,6 +215,7 @@ function renderEmployees() {
         </div>
         <div class="text-xs text-[#4a6582] space-y-1 bg-[#f4f8fc] rounded-xl p-3">
           <div><span class="font-semibold">Группа:</span> ${escapeHtml(emp.group)}</div>
+          ${emp.position ? `<div class="text-xs text-[#4a6582] mt-0.5">${escapeHtml(emp.position)}</div>` : ''}
           <div><span class="font-semibold">Вагон:</span> ${emp.wagonNumber ? `Вагон ${escapeHtml(emp.wagonNumber)}` : 'Не указан'}</div>
           <div><span class="font-semibold">Прибытие:</span> ${escapeHtml(emp.arrivalDate)}</div>
           <div class="flex items-center justify-between pt-1">
@@ -291,6 +294,7 @@ function openEmployeeModal(id = null) {
     if (!emp) return;
     document.getElementById('empId').value = emp.id;
     document.getElementById('empName').value = emp.name;
+    document.getElementById('empPosition').value = emp.position || '';
     document.getElementById('empPhone').value = emp.phone;
     document.getElementById('empArrival').value = emp.arrivalDate;
     document.getElementById('empDivision').value = emp.division;
@@ -308,6 +312,7 @@ function openEmployeeModal(id = null) {
   } else {
     document.getElementById('employeeForm').reset();
     document.getElementById('empId').value = '';
+    document.getElementById('empPosition').value = '';
     document.getElementById('empGroup').value = '';
     document.getElementById('empWagon').value = '';
     document.getElementById('empUniformSize').value = '';
@@ -331,6 +336,11 @@ function openEmployeeDetailsModal(empId) {
   const emp = employees.find(e => String(e.id) === String(empId));
   const modal = document.getElementById('employeeDetailModal');
   if (!emp || !modal) return;
+
+  const posEl = document.getElementById('detailEmpPosition');
+  if (posEl) {
+    posEl.textContent = emp.position && emp.position.trim() ? emp.position.trim() : '—';
+  }
 
   document.getElementById('empDetailTitle').textContent = emp.name || 'Без имени';
   document.getElementById('empDetailPhone').textContent = emp.phone || '—';
@@ -503,6 +513,7 @@ function bindEmployeeEvents() {
 
     const payload = {
       name,
+      position: document.getElementById('empPosition').value.trim(),
       phone: document.getElementById('empPhone').value.trim(),
       arrival_date: document.getElementById('empArrival').value,
       division,

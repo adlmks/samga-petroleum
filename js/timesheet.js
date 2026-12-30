@@ -85,6 +85,10 @@ function updateTsNote(empId, value) {
   saveTimesheetStore();
 }
 
+function saveTimesheetStore() {
+  localStorage.setItem('samga_timesheet_v1', JSON.stringify(tsStore));
+}
+
 function renderTimesheet() {
   const thead = document.getElementById('tsTableHead');
   const tbody = document.getElementById('tsTableBody');
@@ -102,12 +106,11 @@ function renderTimesheet() {
   const key = getTsKey();
   const monthData = tsStore[key] || {};
 
-  // Шапка (2 строки как в Excel)
   thead.innerHTML = `
     <tr>
       <th rowspan="2" class="sticky left-0 z-30 bg-[#f4f8fc] border-b border-r border-[#dce6f2] px-2 py-2 w-10 text-center">№</th>
       <th rowspan="2" class="sticky left-10 z-30 bg-[#f4f8fc] border-b border-r border-[#dce6f2] px-3 py-2 min-w-[210px] text-left">Ф.И.О.</th>
-      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[160px] text-left">Должность / Группа</th>
+      <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[180px] text-left">Должность</th>
       <th rowspan="2" class="border-b border-r border-[#dce6f2] px-3 py-2 min-w-[150px] text-left">Примечание</th>
       <th colspan="${daysCount}" class="border-b border-r border-[#dce6f2] px-2 py-1.5 text-center font-bold text-[#27425d] bg-[#eef4fa]">
         ${monthNames[monthIdx]} ${year} г.
@@ -122,11 +125,11 @@ function renderTimesheet() {
     </tr>
   `;
 
-  // Фильтруем сотрудников по выбранной вкладке (SAMGA / AZIMUT)
   const list = employees.filter(emp => {
     const matchDiv = emp.division === tsDivision;
     const matchQ = !q ||
       (emp.name || '').toLowerCase().includes(q) ||
+      (emp.position || '').toLowerCase().includes(q) ||
       (emp.group || '').toLowerCase().includes(q);
     return matchDiv && matchQ;
   });
@@ -136,7 +139,6 @@ function renderTimesheet() {
     return;
   }
 
-  // Группировка в фиксированном порядке (прочие группы — в конец)
   const grouped = new Map();
   TS_GROUP_ORDER.forEach(groupName => grouped.set(groupName, []));
 
@@ -146,7 +148,6 @@ function renderTimesheet() {
     grouped.get(groupName).push(emp);
   });
 
-  // Стабильная сортировка внутри каждой группы
   grouped.forEach(groupEmps => {
     groupEmps.sort((a, b) =>
       String(a.name || '').localeCompare(String(b.name || ''), 'ru', { sensitivity: 'base' })
@@ -187,7 +188,7 @@ function renderTimesheet() {
         <tr class="hover:bg-sky-50/40 transition">
           <td class="sticky left-0 z-10 bg-white border-r border-[#dce6f2] px-2 text-center font-semibold text-[#5b7694]">${rowNum++}</td>
           <td class="sticky left-10 z-10 bg-white border-r border-[#dce6f2] px-3 font-semibold text-[#1e334a] whitespace-nowrap">${escapeHtml(emp.name)}</td>
-          <td class="border-r border-[#e8eff6] px-3 text-[#4a6582] whitespace-nowrap">${escapeHtml(normalizeTsGroupName(emp.group) || '—')}</td>
+          <td class="border-r border-[#e8eff6] px-3 text-[#4a6582] whitespace-nowrap">${escapeHtml(emp.position || '—')}</td>
           <td class="border-r border-[#e8eff6] px-1.5">
             ${canEdit
               ? `<input type="text" value="${escapeHtml(empRec.note || '')}" onchange="updateTsNote('${emp.id}', this.value)"
@@ -206,20 +207,36 @@ function renderTimesheet() {
   tbody.innerHTML = rowsHtml.join('');
 }
 
+function escapeCsvCell(val) {
+  return `"${String(val ?? '').replace(/"/g, '""')}"`;
+}
+
 function exportTimesheetCsv() {
   const monthIdx = Number(document.getElementById('tsMonthSelect')?.value ?? 11);
   const year = Number(document.getElementById('tsYearInput')?.value ?? 2026);
   const daysCount = getDaysInMonth(year, monthIdx);
   const monthData = tsStore[getTsKey()] || {};
 
-  const headers = ['№', 'Ф.И.О.', 'Группа', 'Примечание', ...Array.from({ length: daysCount }, (_, i) => i + 1), 'кол-во раб. дн.', 'Дата прибытия'];
+  const headers = [
+    '№', 'Ф.И.О.', 'Должность', 'Примечание',
+    ...Array.from({ length: daysCount }, (_, i) => i + 1),
+    'кол-во раб. дн.', 'Дата прибытия'
+  ];
   const lines = [headers.join(';')];
 
   employees.filter(e => e.division === tsDivision).forEach((emp, i) => {
     const rec = monthData[emp.id] || { marks: {}, note: '' };
     const marks = Array.from({ length: daysCount }, (_, d) => rec.marks[d + 1] || '');
     const workDays = marks.filter(v => v === 'Р' || v === 'К').length;
-    lines.push([i + 1, `"${emp.name}"`, `"${emp.group || ''}"`, `"${rec.note || ''}"`, ...marks, workDays, emp.arrivalDate || ''].join(';'));
+    lines.push([
+      i + 1,
+      escapeCsvCell(emp.name),
+      escapeCsvCell(emp.position || ''),
+      escapeCsvCell(rec.note || ''),
+      ...marks,
+      workDays,
+      escapeCsvCell(emp.arrivalDate || '')
+    ].join(';'));
   });
 
   const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });

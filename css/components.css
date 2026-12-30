@@ -32,6 +32,9 @@
 
 .form-input {
   width: 100%;
+  height: 42px;
+  box-sizing: border-box;
+  line-height: 1.25;
   padding: 0.55rem 0.85rem;
   border-radius: 0.75rem;
   border: 1px solid #c7d7e8;
@@ -45,6 +48,10 @@
   background-color: #ffffff;
   border-color: #5b8ec2;
   box-shadow: 0 0 0 3px rgba(91, 142, 194, 0.18);
+}
+
+select.form-input {
+  padding-right: 2rem;
 }
 
 /* Чекбоксы СИЗ */

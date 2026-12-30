@@ -29,6 +29,7 @@ async function loadData() {
   employees = (eData || []).map(e => ({
     id: e.id,
     name: e.name,
+    position: e.position || '',
     phone: e.phone,
     arrivalDate: e.arrival_date,
     division: e.division,
