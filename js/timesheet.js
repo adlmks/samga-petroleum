@@ -53,6 +53,61 @@ function setTimesheetDivision(div) {
   renderTimesheet();
 }
 
+async function loadTimesheetFromDb(division, year, month) {
+  const periodKey = `${division}_${year}_${month}`;
+  if (typeof db === 'undefined' || !db) return;
+
+  const { data, error } = await db
+    .from('timesheet_entries')
+    .select('employee_id, marks, note')
+    .eq('division', division)
+    .eq('year', year)
+    .eq('month', month);
+
+  if (error) {
+    console.error('Ошибка загрузки табеля из Supabase:', error);
+    return;
+  }
+
+  const bucket = {};
+  for (const row of data || []) {
+    bucket[String(row.employee_id)] = {
+      marks: row.marks && typeof row.marks === 'object' ? row.marks : {},
+      note: row.note || ''
+    };
+  }
+
+  tsStore[periodKey] = bucket;
+  saveTimesheetStore(); // синхронизируем локальный кэш
+}
+
+async function saveTimesheetRowToDb(division, year, month, employeeId) {
+  if (typeof db === 'undefined' || !db) return;
+
+  const periodKey = `${division}_${year}_${month}`;
+  const entry = tsStore[periodKey]?.[String(employeeId)] || { marks: {}, note: '' };
+
+  const { error } = await db
+    .from('timesheet_entries')
+    .upsert(
+      {
+        division,
+        year,
+        month,
+        employee_id: String(employeeId),
+        marks: entry.marks || {},
+        note: entry.note || '',
+        updated_by: currentUser?.id || currentUser?.name || null,
+        updated_at: new Date().toISOString()
+      },
+      { onConflict: 'division,year,month,employee_id' }
+    );
+
+  if (error) {
+    console.error('Ошибка сохранения строки табеля в Supabase:', error);
+  }
+}
+
 function getTsCellStyle(val) {
   if (val === 'Р') return 'bg-emerald-50 text-emerald-700 font-bold';
   if (val === 'К') return 'bg-sky-50 text-sky-700 font-bold';
@@ -89,13 +144,21 @@ function saveTimesheetStore() {
   localStorage.setItem('samga_timesheet_v1', JSON.stringify(tsStore));
 }
 
-function renderTimesheet() {
+async function renderTimesheet() {
   const thead = document.getElementById('tsTableHead');
   const tbody = document.getElementById('tsTableBody');
   if (!thead || !tbody) return;
 
   const monthIdx = Number(document.getElementById('tsMonthSelect')?.value ?? 11);
   const year = Number(document.getElementById('tsYearInput')?.value ?? 2026);
+  const month = monthIdx + 1; // если в БД месяц хранится 1..12
+  const division = tsDivision;
+  const key = getTsKey();
+
+  if (!tsStore[key] || navigator.onLine) {
+    await loadTimesheetFromDb(division, year, month);
+  }
+
   const monthNames = [
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
@@ -103,7 +166,6 @@ function renderTimesheet() {
   const daysCount = getDaysInMonth(year, monthIdx);
   const q = (document.getElementById('tsSearchInput')?.value || '').trim().toLowerCase();
   const canEdit = canEditData();
-  const key = getTsKey();
   const monthData = tsStore[key] || {};
 
   thead.innerHTML = `

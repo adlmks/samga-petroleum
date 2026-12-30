@@ -219,6 +219,27 @@ function subscribeRealtime() {
       auditLogs = [payload.new, ...auditLogs.filter(r => r.id !== payload.new.id)].slice(0, 300);
       if (activeTab === 'logs') renderLogs();
     })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'timesheet_entries' }, async payload => {
+      const row = payload.new || payload.old;
+      if (!row) return;
+
+      const periodKey = `${row.division}_${row.year}_${row.month}`;
+      if (!tsStore[periodKey]) tsStore[periodKey] = {};
+
+      if (payload.eventType === 'DELETE') {
+        delete tsStore[periodKey][String(row.employee_id)];
+      } else {
+        tsStore[periodKey][String(row.employee_id)] = {
+          marks: payload.new.marks || {},
+          note: payload.new.note || ''
+        };
+      }
+
+      saveTimesheetStore();
+      if (activeTab === 'timesheet' && typeof renderTimesheet === 'function') {
+        renderTimesheet();
+      }
+    })
     .subscribe();
 }
 
