@@ -326,6 +326,14 @@ function openEmployeeModal(id = null) {
   const phoneInput = document.getElementById('empPhone');
   if (phoneInput) phoneInput.required = !canManageUsers();
   document.getElementById('employeeModal').classList.remove('hidden');
+
+  modal.classList.remove('hidden');
+  resetModalScroll('employeeModal');
+
+  requestAnimationFrame(() => {
+    resetModalScroll('employeeModal');
+    document.getElementById('empName')?.focus({ preventScroll: true });
+  });
 }
 
 function closeEmployeeModal() {
@@ -564,4 +572,15 @@ function bindEmployeeEvents() {
 
     renderEmployees();
   });
+}
+
+function resetModalScroll(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+
+  const box = modal.querySelector('.modal-box');
+  if (box) box.scrollTop = 0;
+
+  const scrollBody = modal.querySelector('[data-modal-scroll], .overflow-y-auto');
+  if (scrollBody) scrollBody.scrollTop = 0;
 }
